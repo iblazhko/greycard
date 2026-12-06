@@ -2600,3 +2600,150 @@ fn a_flip_back_keeps_a_step_an_export_waiting_on_its_folder_holds() {
     assert!(lens_on(&state));
     crate::testing::remove_dir_retry(&dir);
 }
+
+/// Two sliders moved within the rest are two steps, each the panel as
+/// its slider left it; one slider moved many times within the rest is
+/// one step, at its last value; and a rest between two runs of one
+/// slider makes two.
+#[test]
+fn each_setting_moved_within_the_rest_is_a_step_of_its_own() {
+    let app = crate::testing::window(1);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(1));
+    app.invoke_select(0);
+    let rest = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(
+            crate::panel::edit::SAVE_MS + 100,
+        ));
+        slint::platform::update_timers_and_animations();
+    };
+    let quick = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
+        slint::platform::update_timers_and_animations();
+    };
+    rest();
+    let looks = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        let line = &st.sidecars[0];
+        line.history
+            .iter()
+            .map(|s| s.edit())
+            .chain([line.current()])
+            .map(|e| (e.light.exposure, e.light.tone.shadows))
+            .collect::<Vec<_>>()
+    };
+    let before = looks(&state).len();
+
+    // Exposure, a little at a time, then Shadows, all within the rest.
+    for ev in [0.1, 0.2, 0.3] {
+        app.set_exposure(ev);
+        app.invoke_view_changed();
+        quick();
+    }
+    app.set_shadows(0.4);
+    app.invoke_view_changed();
+    quick();
+    rest();
+    let now = looks(&state);
+    assert_eq!(now.len(), before + 2, "{now:?}");
+    assert_eq!(now[now.len() - 2..], [(0.3, 0.0), (0.3, 0.4)]);
+    let names: Vec<String> = rows(&app).into_iter().map(|r| r.0).collect();
+    assert!(names[0].contains("Shadows"), "{names:?}");
+    assert!(names[1].contains("Exposure"), "{names:?}");
+
+    // Exposure again, past the rest twice: two steps.
+    app.set_exposure(0.5);
+    app.invoke_view_changed();
+    rest();
+    app.set_exposure(0.6);
+    app.invoke_view_changed();
+    rest();
+    let now = looks(&state);
+    assert_eq!(now.len(), before + 4, "{now:?}");
+    assert_eq!(now[now.len() - 2..], [(0.5, 0.4), (0.6, 0.4)]);
+
+    // An undo between: the panel before it is no step to make.
+    app.set_exposure(0.7);
+    app.invoke_view_changed();
+    quick();
+    app.invoke_undo();
+    app.set_shadows(0.1);
+    app.invoke_view_changed();
+    rest();
+    let now = looks(&state);
+    assert_eq!(now[now.len() - 2..], [(0.6, 0.4), (0.6, 0.1)], "{now:?}");
+}
+
+/// Compress history chosen from the frame menu over the open frame `i`,
+/// by a click on its entry; the menu closed after, whatever it did.
+fn choose_compress(app: &App, i: usize) {
+    open_frame_menu(app, i);
+    let title = crate::i18n::text("Compress history");
+    let found: Vec<_> = crate::testing::menu_entries(app)
+        .into_iter()
+        .filter(|e| e.accessible_label().as_deref() == Some(title.as_str()))
+        .collect();
+    assert_eq!(found.len(), 1, "one Compress history in the frame menu");
+    found[0].mock_single_click(slint::platform::PointerEventButton::Left);
+    for _ in 0..5 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(5));
+        slint::platform::update_timers_and_animations();
+    }
+    if app.get_menu_up() {
+        crate::testing::press(app, slint::platform::Key::Escape);
+    }
+    assert!(!app.get_menu_up());
+}
+
+/// Compress history in the frame menu: greyed out on a fresh frame;
+/// chosen over Exposure, Shadows, Exposure, Shadows, Exposure, it
+/// leaves one step a setting, Shadows then Exposure, the edit
+/// unchanged and the sidecar written; Undo puts the steps back, and
+/// Redo compresses again.
+#[test]
+fn the_frame_menu_compresses_the_open_frames_history_and_undo_puts_it_back() {
+    let app = crate::testing::window(2);
+    let (state, _worker) = crate::testing::state_for(&app, crate::testing::folder(2));
+    app.invoke_select(0);
+    open_frame_menu(&app, 0);
+    assert!(!app.get_menu_can_compress_history());
+    crate::testing::press(&app, slint::platform::Key::Escape);
+
+    for (ev, shadows) in [(0.3, 0.0), (0.3, 0.2), (0.6, 0.2), (0.6, 0.4), (0.9, 0.4)] {
+        app.set_exposure(ev);
+        app.set_shadows(shadows);
+        save(&app, &state);
+    }
+    let looks = |state: &Rc<Shared>| {
+        let st = state.borrow();
+        let s = &st.sidecars[0];
+        s.history
+            .iter()
+            .map(|s| s.edit())
+            .chain([s.current()])
+            .map(|e| (e.light.exposure, e.light.tone.shadows))
+            .collect::<Vec<_>>()
+    };
+    let before = looks(&state);
+    assert_eq!(before.len(), 6);
+    let current = state.borrow().sidecars[0].current().clone();
+    open_frame_menu(&app, 0);
+    assert!(app.get_menu_can_compress_history());
+    crate::testing::press(&app, slint::platform::Key::Escape);
+    choose_compress(&app, 0);
+    assert_eq!(looks(&state), [(0.0, 0.0), (0.0, 0.4), (0.9, 0.4)]);
+    assert_eq!(state.borrow().sidecars[0].current(), &current);
+    assert_eq!(app.get_history_rows().row_count(), 3);
+    assert!(app.get_can_undo());
+    app.invoke_undo();
+    assert_eq!(looks(&state), before);
+    assert_eq!(state.borrow().sidecars[0].current(), &current);
+    assert!(app.get_can_redo());
+    app.invoke_redo();
+    assert_eq!(looks(&state), [(0.0, 0.0), (0.0, 0.4), (0.9, 0.4)]);
+    open_frame_menu(&app, 0);
+    assert!(
+        !app.get_menu_can_compress_history(),
+        "nothing left to compress"
+    );
+    crate::testing::press(&app, slint::platform::Key::Escape);
+}

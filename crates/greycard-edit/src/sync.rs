@@ -29,6 +29,8 @@ use crate::{Edit, Exported, HISTORY, HandedOver, Line, Sidecar, Snapshot, Step, 
 
 #[cfg(test)]
 mod clear_tests;
+#[cfg(test)]
+mod compress_tests;
 #[cfg(any(test, feature = "testing"))]
 pub mod join_check;
 #[cfg(test)]

@@ -235,6 +235,12 @@ Each step is named for what it did:
 A step in a mask starts with the mask's name, such as "Lamp: White
 balance on".
 
+A step is one control. Move the Exposure and then the Shadows and
+that is two steps, however quickly you go from one to the other. Keep
+moving one slider, by dragging it, pressing **+** or **-**, or turning
+the wheel, and it stays one step at its last value until you pause for
+about a second.
+
 - **Click** a row to go back to that state. The steps after it stay,
   muted, until you change something, as with undo. Click a muted row
   to go forward to it again.
@@ -267,6 +273,18 @@ balance on".
   the Original, puts the edit back there as one step, "Reset to
   Original", which Ctrl+Z takes back. It is there with the section
   folded too.
+- **Compress history**, in the frame's menu, leaves each control
+  with one step, at its last value, even when other controls' steps
+  came between: Exposure, Shadows, Exposure, Shadows, Exposure becomes
+  Shadows then Exposure. The controls go in the order you last moved
+  them. A preset, a sync, a paste, a snapshot restored, a mask or a
+  repair added or removed, and a step you exported from stay where
+  they are, and the steps on either side of them are compressed
+  separately. The picture and the snapshots stay as they are. Undo
+  takes it back until your next edit or until the folder is closed. A
+  copy of the sidecar on another computer drops the same steps when
+  the two are synced; if that copy was edited meanwhile, its edit is
+  kept, and the history shows the two as edits made apart.
 - **Clear history**, in the frame's menu, takes every step out of the
   open frame's history but the Original and the current state. The
   picture and the snapshots stay as they are, and the sidecar gets

@@ -35,6 +35,7 @@ pub mod mixer;
 pub mod output_sharpen;
 pub mod preset;
 pub mod retouch;
+pub mod setting;
 pub mod sync;
 pub mod tint;
 pub mod tool_result;
