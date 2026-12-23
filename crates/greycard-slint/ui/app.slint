@@ -3715,6 +3715,13 @@ export component App inherits Window {
     in-out property <bool> import-open: false;
     in property <string> import-source: "";
     in property <string> import-destination: "";
+    /// Where Copy goes, "Folder" or "Root", the roots it offers, and
+    /// the one chosen.
+    in-out property <string> import-to: "Folder";
+    in property <[string]> import-roots: [];
+    in-out property <int> import-root-index: -1;
+    callback import-to-picked(string);
+    callback import-root-picked(int);
     in property <string> import-backup: "";
     in-out property <string> import-subfolder: "{date}";
     in-out property <string> import-name: "{name}";
@@ -9898,6 +9905,11 @@ export component App inherits Window {
         import-open <=> root.import-open;
         import-source: root.import-source;
         import-destination: root.import-destination;
+        import-to <=> root.import-to;
+        import-roots: root.import-roots;
+        import-root-index <=> root.import-root-index;
+        import-to-picked(to) => { root.import-to-picked(to); }
+        import-root-picked(i) => { root.import-root-picked(i); }
         import-backup: root.import-backup;
         import-subfolder <=> root.import-subfolder;
         import-name <=> root.import-name;

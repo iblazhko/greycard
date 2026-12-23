@@ -97,6 +97,15 @@ export component ImportSheet inherits Rectangle {
     callback import-choose(string);
     callback import-backup-cleared();
     callback import-started();
+    /// Where Copy goes: "Folder", the folder chosen, or "Root", one of
+    /// the library's roots.
+    in-out property <string> import-to;
+    /// The roots that can be imported into, as the picker names them,
+    /// and the one chosen.
+    in property <[string]> import-roots;
+    in-out property <int> import-root-index;
+    callback import-to-picked(string);
+    callback import-root-picked(int);
 
     background: #000000a0;
     TouchArea { clicked => { root.import-open = false; } }
@@ -262,18 +271,46 @@ export component ImportSheet inherits Rectangle {
                                 }
                             }
                             Rule { }
-                            // Import sheet: the heading over where the frames go
-                            Heading { text: @tr("To"); }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                // Import sheet: the heading over where the frames go
+                                Heading { text: @tr("To"); horizontal-stretch: 1; alignment: center; }
+                                destinations := Segmented {
+                                    // Import sheet: the choice of how the destination is picked
+                                    name: @tr("Destination");
+                                    width: 220px;
+                                    options: ["Folder", "Root"];
+                                    // Import sheet: a folder from the chooser, or a library root
+                                    labels: [@tr("Folder"), @tr("Root")];
+                                    // Import sheet: why Root cannot be chosen
+                                    why-not: ["", root.import-roots.length > 0 ? "" : @tr("No root to import into")];
+                                    current <=> root.import-to;
+                                    selected(to) => { root.import-to-picked(to); }
+                                }
+                            }
                             VerticalLayout {
                                 // Under its heading, in from it as a settings section's rows.
                                 padding-left: Theme.space-4;
                                 spacing: Theme.space-2;
-                                FolderRow {
+                                if root.import-to == "Folder": FolderRow {
                                     // Import sheet: the destination row
                                     label: @tr("Folder");
                                     path: root.import-destination;
                                     empty: @tr("No folder chosen");
                                     choose => { root.import-choose("destination"); }
+                                }
+                                if root.import-to == "Root": HorizontalLayout {
+                                    spacing: Theme.space-2;
+                                    // Import sheet: the destination row, a library root
+                                    root-words := Text { accessible-role: none; text: @tr("Root"); width: Rows.label; color: Theme.text; font-size: Theme.font-sm; vertical-alignment: center; }
+                                    root-choice := IconChoice {
+                                        name: root-words.text;
+                                        horizontal-stretch: 1;
+                                        by-index: true;
+                                        options: root.import-roots;
+                                        current-index <=> root.import-root-index;
+                                        selected-index(i) => { root.import-root-picked(i); }
+                                    }
                                 }
                                 HorizontalLayout {
                                     spacing: Theme.space-2;

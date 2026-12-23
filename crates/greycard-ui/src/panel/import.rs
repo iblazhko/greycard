@@ -25,7 +25,12 @@ use crate::{App, MatchGroup, STATE, Shared, State, WORKER, chooser, settings, tr
 #[derive(Default)]
 pub(crate) struct Sheet {
     pub(crate) source: Option<PathBuf>,
+    /// The **Folder** choice's destination, kept while **Root** is on.
     pub(crate) destination: Option<PathBuf>,
+    /// The destination is a library root, not the folder.
+    pub(crate) to_root: bool,
+    /// The root picked by hand, or kept from the last import into one.
+    pub(crate) root: Option<PathBuf>,
     pub(crate) backup: Option<PathBuf>,
     /// What the source holds, and the tokens of the first frame the
     /// choice takes with that frame's file, once read.
@@ -91,6 +96,9 @@ pub(crate) struct Held {
 /// opens on.
 pub(crate) const COPY: &str = "Copy";
 pub(crate) const ADD_IN_PLACE: &str = "Add in place";
+/// Where Copy goes, as that row spells it.
+const TO_FOLDER: &str = "Folder";
+const TO_ROOT: &str = "Root";
 
 /// How long a closing window waits for the frame in hand before it
 /// gives up and says so in the log. A 100 MB raw off a slow card
@@ -274,6 +282,54 @@ fn named<'a>(st: &'a State, name: &str) -> Option<&'a preset::Entry> {
         .find(|e| preset::shown_name(&e.preset.name) == wanted)
 }
 
+/// Which of the roots `offered` (every root but the archives) **Root**
+/// shows: the one picked or kept, else the first.
+fn root_shown(st: &State, offered: &[PathBuf]) -> Option<usize> {
+    let kept = st.import.root.as_ref();
+    kept.and_then(|k| offered.iter().position(|r| r == k))
+        .or((!offered.is_empty()).then_some(0))
+}
+
+/// Where the sheet's import goes: the root shown, or the folder.
+fn destination(st: &State) -> Option<PathBuf> {
+    if !st.import.to_root {
+        return st.import.destination.clone();
+    }
+    let mut offered = st.views.library.roots.locals();
+    root_shown(st, &offered).map(|i| offered.swap_remove(i))
+}
+
+/// Put the roots on the sheet, each by its name, or by its path when
+/// another offered has the name too.
+fn show_roots(st: &State, app: &App) {
+    let roots = &st.views.library.roots;
+    let offered = roots.locals();
+    let names: Vec<String> = offered.iter().map(|r| roots.label(r)).collect();
+    let labels: Vec<slint::SharedString> = offered
+        .iter()
+        .zip(&names)
+        .map(|(root, name)| {
+            if names.iter().filter(|n| *n == name).count() > 1 {
+                tilde(root).into()
+            } else {
+                name.as_str().into()
+            }
+        })
+        .collect();
+    // Only when changed: `show` runs often, and a new list would be
+    // drawn again under an open picker.
+    if !app.get_import_roots().iter().eq(labels.iter().cloned()) {
+        app.set_import_roots(ModelRc::new(VecModel::from(labels)));
+    }
+    app.set_import_root_index(root_shown(st, &offered).map_or(-1, |i| i as i32));
+    let to = if st.import.to_root {
+        TO_ROOT
+    } else {
+        TO_FOLDER
+    };
+    app.set_import_to(to.into());
+}
+
 /// The options the sheet makes, when it makes any.
 fn options(st: &State, app: &App) -> Option<Options> {
     let preset_name = app.get_import_preset();
@@ -283,7 +339,7 @@ fn options(st: &State, app: &App) -> Option<Options> {
         .map(|e| e.preset.clone());
     Some(Options {
         source: st.import.source.clone()?,
-        destination: st.import.destination.clone()?,
+        destination: destination(st)?,
         subfolder: app.get_import_subfolder().to_string(),
         name: app.get_import_name().to_string(),
         preset,
@@ -537,8 +593,10 @@ pub(crate) fn show(st: &State, app: &App) {
     let missing = |p: &Option<PathBuf>, there: Option<bool>| p.is_some() && there == Some(false);
     app.set_import_source(path_text(&st.import.source));
     app.set_import_destination(path_text(&st.import.destination));
+    show_roots(st, app);
+    let destination = destination(st);
     app.set_import_backup(path_text(&st.import.backup));
-    let note = if missing(&st.import.destination, st.import.destination_there) {
+    let note = if missing(&destination, st.import.destination_there) {
         tr!("Destination missing; is the drive connected?")
     } else if missing(&st.import.backup, st.import.backup_there) {
         tr!("Backup missing; is the drive connected?")
@@ -574,7 +632,7 @@ pub(crate) fn show(st: &State, app: &App) {
     );
     let preview = preview(
         st.import.source.as_deref(),
-        st.import.destination.as_deref(),
+        destination.as_deref(),
         &app.get_import_subfolder(),
         &app.get_import_name(),
         chosen.as_ref(),
@@ -598,7 +656,7 @@ pub(crate) fn look_at_folders(st: &mut State, app: &App) {
     st.import.backup_there = None;
     st.import.same_drive = false;
     show(st, app);
-    let (dest, backup) = (st.import.destination.clone(), st.import.backup.clone());
+    let (dest, backup) = (destination(st), st.import.backup.clone());
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let looked = look(dest.as_deref(), backup.as_deref());
@@ -839,6 +897,8 @@ pub(crate) fn ask(st: &mut State, app: &App) {
                             .filter(|p| p.is_dir())
                     });
         }
+        st.import.to_root = kept.to_root;
+        st.import.root = path(&kept.root);
         if st.import.backup.is_none() {
             st.import.backup = path(&kept.backup);
         }
@@ -874,6 +934,18 @@ pub(crate) fn ask(st: &mut State, app: &App) {
     app.set_import_presets(ModelRc::new(VecModel::from(keys)));
     app.set_import_preset_labels(ModelRc::new(VecModel::from(labels)));
     app.set_import_preset_index(index as i32);
+    // Back to the folder with no root to offer, or with the one kept
+    // gone from the list: removed, or marked an archive.
+    let offered = st.views.library.roots.locals();
+    if offered.is_empty()
+        || st
+            .import
+            .root
+            .as_ref()
+            .is_some_and(|r| !offered.contains(r))
+    {
+        st.import.to_root = false;
+    }
     app.set_import_open(true);
     look_at_folders(st, app);
     match st.import.source.clone() {
@@ -944,12 +1016,22 @@ pub(crate) fn start(st: &mut State, app: &App) {
         app.set_import_ready(false);
         return;
     }
+    if st.import.to_root {
+        st.import.root = Some(opts.destination.clone());
+    }
     // Kept for next time now, not at the close: a run that ends
     // badly still remembers where its frames went.
     if let Some(file) = &st.window.settings_file {
+        let text = |p: &Option<PathBuf>| {
+            p.as_deref()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        };
         settings::Settings::change_at(file, |kept| {
             kept.import = settings::ImportChoices {
-                destination: opts.destination.to_string_lossy().into_owned(),
+                destination: text(&st.import.destination),
+                to_root: st.import.to_root,
+                root: text(&st.import.root),
                 subfolder: opts.subfolder.clone(),
                 name: opts.name.clone(),
                 backup: opts
@@ -1335,6 +1417,29 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     st.work.jobs.show(&app);
                 }
             }
+        });
+    }
+    {
+        let state = state.clone();
+        let weak = app.as_weak();
+        app.on_import_to_picked(move |to| {
+            let app = weak.unwrap();
+            let mut st = state.borrow_mut();
+            st.import.to_root = to == TO_ROOT;
+            look_at_folders(&mut st, &app);
+        });
+    }
+    {
+        let state = state.clone();
+        let weak = app.as_weak();
+        app.on_import_root_picked(move |i| {
+            let app = weak.unwrap();
+            let mut st = state.borrow_mut();
+            let offered = st.views.library.roots.locals();
+            st.import.root = usize::try_from(i)
+                .ok()
+                .and_then(|i| offered.get(i).cloned());
+            look_at_folders(&mut st, &app);
         });
     }
     {
@@ -2875,6 +2980,168 @@ mod tests {
         assert!(named(&st, "Warm\u{1b}One").is_none(), "a dropped one joins");
         assert!(named(&st, "Warm\u{1b} One").is_some());
         drop(st);
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// A new folder with a root in it for each of `names`: the folder,
+    /// canonical, as the roots are kept.
+    fn rooted(state: &Rc<Shared>, tag: &str, names: &[&str]) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("greycard-import-{tag}-{}", std::process::id()));
+        crate::testing::remove_dir_retry(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dir = dunce::canonicalize(&dir).unwrap();
+        for name in names {
+            std::fs::create_dir_all(dir.join(name)).unwrap();
+            let mut st = state.borrow_mut();
+            st.views.library.roots.add(&dir.join(name)).unwrap();
+        }
+        dir
+    }
+
+    fn offered_names(app: &App) -> Vec<String> {
+        app.get_import_roots().iter().map(Into::into).collect()
+    }
+
+    /// **Root** starts on the first root, archives left out, wherever
+    /// the folder chosen is; a root picked then stands, and the folder
+    /// is kept.
+    #[test]
+    fn the_root_choice_sends_the_import_into_a_root() {
+        use crate::testing::{by_id, click, click_segment, press, settle};
+        use slint::platform::Key;
+        let app = crate::testing::window(0);
+        app.window()
+            .set_size(slint::LogicalSize::new(1500.0, 950.0));
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let dir = rooted(&state, "into-root", &["Library", "Archive", "Inbox"]);
+        let folder = dir.join("Inbox").join("trip");
+        {
+            let mut st = state.borrow_mut();
+            assert!(
+                st.views
+                    .library
+                    .roots
+                    .set_archive(&dir.join("Archive"), true)
+            );
+            st.import.source = Some(dir.join("card"));
+            st.import.destination = Some(folder.clone());
+        }
+        ask(&mut state.borrow_mut(), &app);
+        settle(&app);
+        let into = || {
+            options(&state.borrow(), &app)
+                .expect("the sheet makes options")
+                .destination
+        };
+        let choose = |to| {
+            click_segment(&app, "ImportSheet::destinations", to);
+            settle(&app);
+        };
+        assert_eq!(into(), folder);
+        choose(TO_ROOT);
+        assert_eq!(offered_names(&app), ["Library", "Inbox"]);
+        assert_eq!(app.get_import_root_index(), 0);
+        assert_eq!(into(), dir.join("Library"));
+        let (at, size) = by_id(&app, "ImportSheet::root-choice");
+        click(&app, at.x + size.width / 2.0, at.y + size.height / 2.0);
+        press(&app, Key::DownArrow);
+        press(&app, Key::Return);
+        settle(&app);
+        assert_eq!(into(), dir.join("Inbox"));
+        choose(TO_FOLDER);
+        assert_eq!(into(), folder);
+        // Picked, it stands over the first.
+        choose(TO_ROOT);
+        assert_eq!(into(), dir.join("Inbox"));
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// With no root to offer, or the kept one gone, the sheet opens on
+    /// the folder; with none kept, **Root** takes the first root, even
+    /// with the folder chosen inside another.
+    #[test]
+    fn the_root_choice_without_a_kept_root() {
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let reopen = |root: Option<PathBuf>| {
+            let mut st = state.borrow_mut();
+            st.import.filled = true;
+            st.import.source = Some(PathBuf::from("card"));
+            st.import.to_root = true;
+            st.import.root = root;
+            ask(&mut st, &app);
+        };
+        reopen(None);
+        assert_eq!(app.get_import_to(), TO_FOLDER);
+        assert_eq!(app.get_import_root_index(), -1);
+
+        let dir = rooted(&state, "no-kept-root", &["Library", "Inbox"]);
+        state.borrow_mut().import.destination = Some(dir.join("Inbox").join("trip"));
+        reopen(Some(dir.join("removed")));
+        assert_eq!(app.get_import_to(), TO_FOLDER);
+
+        reopen(None);
+        assert_eq!(app.get_import_to(), TO_ROOT);
+        assert_eq!(destination(&state.borrow()), Some(dir.join("Library")));
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    #[test]
+    fn roots_of_one_name_are_offered_by_their_paths() {
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let dir = rooted(&state, "same-name", &["a/Shoots", "b/Shoots", "Inbox"]);
+        show(&state.borrow(), &app);
+        assert_eq!(
+            offered_names(&app),
+            [
+                tilde(&dir.join("a").join("Shoots")),
+                tilde(&dir.join("b").join("Shoots")),
+                "Inbox".into()
+            ]
+        );
+        crate::testing::remove_dir_retry(&dir);
+    }
+
+    /// An import into a root keeps the root and the choice for the next
+    /// run, and leaves the folder chosen as it was.
+    #[test]
+    fn an_import_into_a_root_is_remembered_beside_the_folder() {
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let dir = rooted(&state, "root-kept", &["Library"]);
+        let card = dir.join("card");
+        std::fs::create_dir_all(&card).unwrap();
+        std::fs::write(card.join("IMG_0001.CR3"), b"a raw's bytes").unwrap();
+        let file = dir.join("settings.json");
+        let folder = dir.join("Pictures");
+        {
+            let mut st = state.borrow_mut();
+            st.window.settings_file = Some(file.clone());
+            st.import.source = Some(card.clone());
+            st.import.destination = Some(folder.clone());
+            st.import.to_root = true;
+            st.import.scan = Some(import::scan(&card).unwrap());
+            start(&mut st, &app);
+            st.import.thread.take().expect("it runs").join().unwrap();
+        }
+        assert!(!folder.exists());
+        assert!(std::fs::read_dir(dir.join("Library")).unwrap().count() > 0);
+        let kept = settings::Settings::load_from(&file).import;
+        assert!(kept.to_root);
+        assert_eq!(PathBuf::from(kept.root), dir.join("Library"));
+        assert_eq!(PathBuf::from(kept.destination), folder);
+
+        // The next run's sheet opens as that one was left.
+        {
+            let mut st = state.borrow_mut();
+            st.import = Sheet::default();
+            st.window.settings_file = Some(file);
+            ask(&mut st, &app);
+        }
+        assert_eq!(app.get_import_to(), TO_ROOT);
+        assert_eq!(destination(&state.borrow()), Some(dir.join("Library")));
         crate::testing::remove_dir_retry(&dir);
     }
 

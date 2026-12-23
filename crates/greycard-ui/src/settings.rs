@@ -1046,7 +1046,12 @@ pub fn remember_unchecked(list: &mut Vec<MatchChoice>, scope: &str, unchecked: V
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ImportChoices {
+    /// The folder chosen, kept while imports go into a root.
     pub destination: String,
+    /// Whether the last import went into a library root.
+    pub to_root: bool,
+    /// The root last imported into or picked for it, empty for none.
+    pub root: String,
     pub subfolder: String,
     pub name: String,
     /// Empty for none.
@@ -1062,6 +1067,8 @@ impl Default for ImportChoices {
     fn default() -> Self {
         Self {
             destination: String::new(),
+            to_root: false,
+            root: String::new(),
             subfolder: "{date}".into(),
             name: "{name}".into(),
             backup: String::new(),
@@ -1995,6 +2002,8 @@ mod tests {
             network_poll_minutes: 30,
             import: ImportChoices {
                 destination: "/home/x/Pictures".into(),
+                to_root: true,
+                root: "/home/x/Library".into(),
                 subfolder: "{yyyy}/{date}".into(),
                 name: "{date}-{seq}".into(),
                 backup: "/mnt/backup".into(),

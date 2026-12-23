@@ -41,7 +41,7 @@ or **Add in place**. The menu always opens on **Copy**.
 |---|---|
 | **From** | The folder the frames come from. A card's `DCIM` folder fills in by itself; **Choose...** picks any folder of pictures instead. Every folder under it is read. |
 | *(note under From)* | How many frames it found, how many files are left on the card, and any folder that could not be read (its frames are not imported). |
-| **To** | The folder the frames go into. The first time, your Pictures folder. |
+| **To** | Where the frames go. **Folder** takes any folder, the first time your Pictures folder. **Root** takes one of the library's roots, archives left out; it is greyed out with no root to take. The first time it picks the first root. |
 | **Folders** | Folders to make inside **To**, as a pattern. Starts as `{date}`. Leave it empty to put everything straight into **To**. |
 | **Name** | The new file name, as a pattern. `{name}` (the default) keeps the camera's name. |
 | *(preview)* | What the first frame will be called and where it will go, for example "IMG_0001.CR3 becomes ~/Pictures/2026-09-24/IMG_0001.CR3". |
@@ -53,8 +53,8 @@ The button at the bottom says how many frames it will import, such as
 **Import 214 frames**. It stays off until there is a source with
 frames, a destination that exists, and patterns that make a name.
 
-The menu remembers **To**, **Folders**, **Name**, **Preset** and
-**Backup** for next time.
+The menu remembers **To** (the choice, the folder, and the root),
+**Folders**, **Name**, **Preset**, and **Backup** for next time.
 
 ### What gets copied
 
