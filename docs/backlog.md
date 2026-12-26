@@ -806,6 +806,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       English (issue 935)
 - [ ] A 16-bit TIFF export is 8% larger than its raw samples; Deflate in
       place of LZW would save about 22% (research, 2026-12-24)
+- [ ] A Subfolder made inside the Output folder, by a choice of where it
+      goes, beside each original staying the default; choosing an Output
+      folder then keeps the Subfolder (issue 1013; with the folder kept
+      per preset, discussion 774)
 
 ### Speed and memory
 
