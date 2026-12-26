@@ -158,8 +158,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A TIFF scan gets no denoise of any kind; grain wants our wavelets
       in density with thresholds from the frame's own grain (research,
       2026-12-23)
-- [ ] The Fujifilm X-T6: no camera entry in rawler yet, so it goes
-      upstream first; a sample is in hand (discussion 988)
+- [ ] The Fujifilm X-T6: its sensor has white photosites, so it needs
+      a pattern the decoder can name, a demosaic for it, and color from
+      a white channel, not only a camera entry in rawler; the learned
+      denoise will not fit it either; one sample in hand, its 6x6
+      layout and black levels differ from the X-T5's (discussion 988)
 - [ ] A raw from a body the decoder does not know can be called
       half-copied when its data ends in zeros; it should be called
       unsupported (discussion 988)
