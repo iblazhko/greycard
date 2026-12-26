@@ -1721,9 +1721,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       empty, makes a Subtract first shape at the next press; a Sky's
       Pick with the Sky itself undone makes a new Sky without that pick
       (a review of PR 961; the same on master)
-- [ ] A discrete card reopens the fill models for each fill; we have no
-      timing for Best on an RX 6700 XT, and a Discord report calls the
-      retouch tools extremely slow there
+- [ ] The generative remove on an RX 6700 XT (RADV, 12 GB) takes about
+      5.5 s a UNet call at 1024, against about 0.4 s on our 5070 Ti:
+      Fast 48 s and Best 154 s for a small fill, 17 to 24 s of it
+      reopening the models from a hard disk the index pass was reading
+      (a Discord log, 0.15.0). Find whether the card is out of memory
+      and paging, RADV is slow on this graph, or half floats would help;
+      keep the models open between fills on a card with room
 
 ### Develop tools and film
 
