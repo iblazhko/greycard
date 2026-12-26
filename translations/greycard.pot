@@ -3896,6 +3896,28 @@ msgid "Previews allow culling on offline drives; about 0.5 MB a frame."
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "MISSING FRAMES"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget missing frames"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget {n} missing frame?"
+msgid_plural "Forget {n} missing frames?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Only the library's records go; no file is touched."
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
+msgid "Forget"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/settings-sheet.slint
 msgid "NETWORK FOLDERS"
 msgstr ""
 
@@ -9385,6 +9407,54 @@ msgstr[1] ""
 msgid "{line}; {why}"
 msgstr ""
 
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "The library index could not be read."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "No missing frames."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} missing frame, since {date}."
+msgid_plural "{n} missing frames, the oldest since {date}."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "{n} other may be on an offline drive or a network folder, and is kept."
+msgid_plural ""
+"{n} others may be on an offline drive or a network folder, and are kept."
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Shown when the library has been indexed."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+#: crates/greycard-ui/src/panel/prefs.rs
+msgid "Counting..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Nothing forgotten: the library is being indexed."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Forgetting the missing frames..."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "The missing frames could not be forgotten; see the log."
+msgstr ""
+
+#: crates/greycard-ui/src/panel/missing.rs
+msgid "Forgot {n} missing frame."
+msgid_plural "Forgot {n} missing frames."
+msgstr[0] ""
+msgstr[1] ""
+
 #. Models list: a model's state
 #: crates/greycard-ui/src/panel/models.rs
 msgid "after the runtime"
@@ -9777,10 +9847,6 @@ msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs
 msgid "No cache folder: thumbnails are rebuilt each time."
-msgstr ""
-
-#: crates/greycard-ui/src/panel/prefs.rs
-msgid "Counting..."
 msgstr ""
 
 #: crates/greycard-ui/src/panel/prefs.rs

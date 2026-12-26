@@ -1,4 +1,4 @@
-# Forget missing frames, from Settings
+# §1067. Forget missing frames, from Settings (2026-12-26)
 
 A file a pass finds gone keeps its row, marked missing, so a move can be
 followed and a file that returns is known (§160). Until now only the
