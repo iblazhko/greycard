@@ -163,9 +163,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a white channel, not only a camera entry in rawler; the learned
       denoise will not fit it either; one sample in hand, its 6x6
       layout and black levels differ from the X-T5's (discussion 988)
-- [ ] A raw from a body the decoder does not know can be called
-      half-copied when its data ends in zeros; it should be called
-      unsupported (discussion 988)
 - [ ] A Lumix LX3 raw opens with a green cast: the file itself records
       blue equal to green under Auto, in its tags and its maker note,
       and we read it as recorded; other LX3 samples record a normal

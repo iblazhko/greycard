@@ -85,6 +85,7 @@ design note behind it.
 - With Film on, dragging Exposure no longer redraws an unchanged picture at every move, so the slider stays smooth.
 - The curve's dropper is put down when you use another section or fold Curves. Thanks to @Bokehlicious (PR 962, [§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-the-curves-dropper-put-down-on-leaving-curves.md))!
 - Choosing a Color Grading wheel by its name closes the number being typed, so it no longer goes to the wrong wheel. Thanks to @Bokehlicious (PR 976, [§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-a-wheels-name-closes-the-number-typed.md))!
+- A raw from a Fujifilm camera we do not support yet now says so, instead of being called half-copied.
 
 ### Library
 
