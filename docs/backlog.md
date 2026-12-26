@@ -842,6 +842,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       denoiser and its result is in the disk cache: today every such
       frame is skipped. On a miss the model is not run, and the decode
       is kept (issue 970)
+- [ ] The learned denoiser run ahead for the next frame while the open
+      one is looked at, on a miss: on a 4 GB card a 24 MP frame's first
+      open takes about 30 s (512 tiles), and a second Discord report of
+      slow steps through a batch was this (0.14.1, GTX 1650 SUPER)
 
 ### Platforms, packaging, and code health
 
