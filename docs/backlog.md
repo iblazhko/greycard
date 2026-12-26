@@ -263,6 +263,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Whether a fill model chosen on a selected patch also sets the
       default for the next Fill, as it does now: one Best on a Mac
       makes every later Fill a minute long (§429)
+- [ ] The People and Subject masks on a 4 GB card, which run on the CPU
+      today since they need 4.4 and 5.9 GiB: a smaller or further
+      quantized model, or part of it on the card; a tester with a GTX
+      1650 offers to try builds (issue 1000)
+- [ ] An existing mask used as a shape in another, added, subtracted, or
+      intersected, without making it again (issue 1007)
 
 ### Develop tools and film
 
@@ -667,6 +673,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
       between the faces, and left and right change frames and stay on
       the same one, found by its place in the frame; the boxes in the
       library index, shared with issue 351 (discussion 983)
+- [ ] DNG as an entry of its own in the filter's File type and Type, and
+      as `kind:dng`; today it counts as Raw (issue 990)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1166,6 +1174,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       as an option, or each photo's own place in it kept (issue 987)
 - [ ] The rating keys (0 to 5) and the label keys (6 to 9) rebindable in
       Settings > Keys, after pick, reject, and unflag (issue 380)
+- [ ] The panels' and the filmstrip's edges held still while Crop is
+      open, or giving way to a crop edge beside them, so a drag there
+      takes the crop (issue 1001)
 
 ## Leftovers
 
