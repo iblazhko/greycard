@@ -1695,6 +1695,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       mark in an export's metadata, by the owner's word (§1054)
 - [ ] Black and white in the viewport is up to 28 levels off the CPU
       under a rotation, with or without the corners' fill (§1054)
+- [ ] An empty answer in the middle of a stroke costs two Undos: the
+      first leaves the stroke's first point (PR 961, a review,
+      2026-12-26)
+- [ ] Two new learned shapes in one mask that both find nothing leave
+      an empty mask under the first one's name, and a shape drawn next
+      keeps that name (PR 961, a review)
+- [ ] "Not now" on a download for a shape below one that removed
+      itself leaves that shape listed, masking nothing (PR 961, read
+      only)
 
 ### Develop tools and film
 
