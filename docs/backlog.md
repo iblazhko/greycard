@@ -166,8 +166,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A raw from a body the decoder does not know can be called
       half-copied when its data ends in zeros; it should be called
       unsupported (discussion 988)
-- [ ] A Lumix LX3 raw opens with a green cast: its blue white balance
-      gain reads as 1.0 (issue 984)
+- [ ] A Lumix LX3 raw opens with a green cast: the file itself records
+      blue equal to green under Auto, in its tags and its maker note,
+      and we read it as recorded; other LX3 samples record a normal
+      blue, so no rule is known yet; waits on the reporter's word on
+      the camera's JPEG and a second file (issue 984)
 
 ### Masks, fill, and models
 
