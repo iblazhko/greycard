@@ -1,4 +1,4 @@
-# A TIFF app that will not start is said
+# §1064. A TIFF app that will not start is said (2026-12-26)
 
 2026-12-26, from the backlog. Edit in with an app that takes a TIFF
 exported the frame, and when the app would not start only the log said

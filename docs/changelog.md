@@ -26,6 +26,7 @@ design note behind it.
 - A new switch under Past the edge, off by default, fills a crop's empty corners from the picture instead of leaving them black ([§1054](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1054-filling-the-corners-past-the-pictures-edge.md)).
 - With Film on, the picture now follows Exposure, Effects, and Film sliders as you drag them at fit.
 - A Radial mask's square handles resize it without turning it, and the round handles turn it. Thanks to @alanqchen (PR 958, [§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-gradient-handles-that-resize-or-turn.md))!
+- Camera Match no longer mixes Fujifilm frames shot at different white balance shifts, except on bodies whose raw already carries it. Thanks to @farewell-ladmin (PR 959, [§1063](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1063-fujifilm-white-balance-shift-is-of-the-look.md))!
 
 ### Library
 
@@ -87,6 +88,7 @@ design note behind it.
 - Choosing a Color Grading wheel by its name closes the number being typed, so it no longer goes to the wrong wheel. Thanks to @Bokehlicious (PR 976, [§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-a-wheels-name-closes-the-number-typed.md))!
 - A raw from a Fujifilm camera we do not support yet now says so, instead of being called half-copied.
 - Stepping to another photo in the middle of a Heal, Clone, or Fill stroke no longer changes that photo's own repairs. Thanks to @Bokehlicious (PR 965, [§1061](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1061-a-stroke-ends-with-its-frame.md))!
+- Compress history keeps each control its own step, also after moving the Vignette's center, Grain's Roughness, or a mask's Opacity. Thanks to @iblazhko (PR 993, [§1065](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1065-a-field-left-out-at-its-default-is-a-setting.md))!
 
 ### Library
 
@@ -113,6 +115,7 @@ design note behind it.
 - A photo opened in the Loupe before its folder is indexed now shows its capture time once the index has it. Thanks to @aviyn (PR 982)!
 - Switching between Camera JPEG and Developed in the Loupe no longer moves the panel under the Info card by a line. Thanks to @aviyn (PR 977, [§1060](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1060-the-info-cards-size-line-is-kept.md))!
 - A right-click on a picture in Compare opens the menu for that picture, not for the open one beside it. Thanks to @Bokehlicious (PR 966, [§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-compares-menu-is-the-clicked-frames.md))!
+- A list refreshed while you drag a frame no longer leaves the drag's badge up and Back and Forward stuck. Thanks to @Bokehlicious (PR 994, [§1066](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1066-a-frame-drag-ends-with-its-cell.md))!
 
 ### Export
 
@@ -122,6 +125,7 @@ design note behind it.
 - `greycard develop --on-exists overwrite` no longer writes over the file it is developing. Thanks to @Bokehlicious (PR 907, [§1031](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1031-a-develop-is-never-written-over-its-source.md))!
 - Exporting the open photo after another photo fails to open no longer writes the failed photo's EXIF.
 - A command-line export fails a moved photo whose edit is still at the old place, instead of exporting it without the edit.
+- Edit in now says when an app that takes a TIFF will not start. Thanks to @Bokehlicious (PR 992, [§1064](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1064-a-tiff-app-that-will-not-start-is-said.md))!
 
 ## 0.15.0, 2026-12-22
 

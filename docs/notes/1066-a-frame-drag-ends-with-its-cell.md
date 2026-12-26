@@ -1,4 +1,4 @@
-# A frame drag ends with its cell
+# §1066. A frame drag ends with its cell (2026-12-26)
 
 2026-12-26, from the backlog. A frame dragged toward a folder is held by
 the cell it was pressed in, and only that cell heard the release or the

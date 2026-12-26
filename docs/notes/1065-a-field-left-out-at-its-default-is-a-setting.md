@@ -1,4 +1,4 @@
-# A field left out at its default is a setting
+# §1065. A field left out at its default is a setting (2026-12-26)
 
 Compress history ([§996](996-compress-history.md)) leaves each setting
 one step, and a section of several controls a step for each control it

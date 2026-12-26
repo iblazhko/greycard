@@ -1,4 +1,4 @@
-# A Fujifilm white balance shift is of the look
+# §1063. A Fujifilm white balance shift is of the look (2026-12-26)
 
 §879 left `WhiteBalanceFineTune` (`0x100a`) unread, as "already baked
 into `WB_GRBLevels`". That was measured on an X-H2, and it holds for

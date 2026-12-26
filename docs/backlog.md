@@ -1263,10 +1263,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The light sliders' new guide is untried on a real HDR DNG, on the
       finished edit that showed the fault, and by eye in the window
       (§1043)
-- [ ] §879 says a Fujifilm white balance shift is baked into the raw's
-      gains, true of the X-H2 and wrong as a rule: a new section
-      corrects it. A RAF's tag 0xc000 holds the unshifted gains, so one
-      file can tell a body (issue 944)
 - [ ] Highlights with Shadows on backlit trees: the outermost 12
       pixels, and branches and railings 10 to 40 pixels wide, come out
       lighter and flatter than their inside (§1043)
@@ -2149,9 +2145,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A move whose source will not go can leave a second name for the
       file, unsaid, on a volume with no rename that refuses to replace
       (read 2026-12-22, not reproduced)
-- [ ] A list refreshed during a drag drops the drag, leaves its badge
-      up, and refuses Back and Forward until Esc (read 2026-12-22, not
-      reproduced)
 - [ ] A pass over a local folder can wait without limit on a hung share,
       when it asks whether a moved file's old copy still exists there
       (read 2026-12-22, not reproduced)
@@ -2367,9 +2360,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `greycard export` under Overwrite if changed adds a copy at each
       run that keeps no record (`--no-sidecars`, or a setting in place
       of the frame's edit); a refusal needs its words agreed (§1024)
-- [ ] Edit in with a TIFF says nothing in the window when the other app
-      does not start; only the log does (read 2026-12-22, not
-      reproduced)
 - [ ] Two export names that differ only in how an accent is stored count
       as two in a set and are one file on a Mac: under Overwrite the
       second replaces the first (read 2026-12-22, not reproduced)

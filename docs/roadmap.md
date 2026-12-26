@@ -27,8 +27,6 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
 - [ ] The Highlights and Shadows guide at an edge (§1043) and the
       lens-shaped CA fit (§1039), both process 18, and the XMP kept at
       a save (§1038), tried by hand
-- [ ] A Fujifilm white balance shift counted in the camera match, but
-      for bodies measured to bake it in, the X-H2 first (issue 944)
 
 
 ## Planned
