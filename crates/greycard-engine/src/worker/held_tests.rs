@@ -430,6 +430,64 @@ fn a_held_print_is_the_reduced_picture_s() {
     }
 }
 
+/// A held print takes the masks' light and the vignette's as the whole
+/// print does: a mask over the whole picture is the picture's own
+/// Exposure there, one over half of it leaves the other half, and the
+/// develop after the drag is the one without it.
+#[test]
+fn a_held_print_takes_the_masks_light() {
+    let Some(mut open) = Open::new("a held print under a mask's light") else {
+        return;
+    };
+    let mut plain = Open::new("as the first").expect("as the first");
+    let masked = |exposure: f32, from: [f32; 2], to: [f32; 2]| {
+        let mut edit = printed(exposure);
+        edit.film.grain = false;
+        edit.film.halation = false;
+        let mut a = range_mask();
+        a.mask.components[0].shape = greycard_edit::mask::Shape::Linear {
+            from,
+            to,
+            curvature: 0.0,
+        };
+        a.look = Default::default();
+        a.look.light.exposure = -1.0;
+        edit.adjustments = vec![a];
+        assert!(may_reduce_held(&edit) && edit.film_light().is_some());
+        edit
+    };
+    let bare = |exposure: f32| Edit {
+        adjustments: Vec::new(),
+        ..masked(exposure, [0.0, 8.0], [0.0, 9.0])
+    };
+    let off = |a: &WorkingImage, b: &WorkingImage, columns: std::ops::Range<usize>| {
+        assert_eq!((a.width, a.height), (b.width, b.height));
+        (0..a.height)
+            .flat_map(|y| columns.clone().map(move |x| (x, y)))
+            .map(|(x, y)| (a.pixel(x, y)[1] - b.pixel(x, y)[1]).abs())
+            .fold(0.0f32, f32::max)
+    };
+    let whole = |v| masked(v, [0.0, 8.0], [0.0, 9.0]);
+    let left = |v| masked(v, [0.5, 0.0], [0.52, 0.0]);
+    for factor in [2u32, 3] {
+        open.full(&bare(0.2));
+        let (own, _) = open.held(&bare(-0.2), factor);
+        let (unlit, _) = open.held(&bare(0.8), factor);
+        open.full(&whole(0.2));
+        let (got, _) = open.held(&whole(0.8), factor);
+        let w = got.width;
+        assert!(off(&own, &unlit, 0..w) > 0.02, "a stop prints darker");
+        let d = off(&got, &own, 0..w);
+        assert!(d < 2e-3, "by {factor}: {d}");
+        open.full(&left(0.2));
+        let (half, _) = open.held(&left(0.8), factor);
+        assert!(off(&half, &own, 0..w * 2 / 5) < 2e-3);
+        assert!(off(&half, &unlit, w * 3 / 5..w) < 2e-3);
+    }
+    plain.full(&left(0.2));
+    assert!(same(&open.full(&left(0.7)), &plain.full(&left(0.7))));
+}
+
 /// A picture of a frame `full` as the viewport draws it at `zoom`, its
 /// green: `im` whole or reduced by a whole factor, read by bilinear taps,
 /// as many a side as a view pixel covers of the whole frame's, four at

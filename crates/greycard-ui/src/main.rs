@@ -1080,6 +1080,8 @@ impl State {
                 live: None,
                 send_now: false,
                 held_reduced: Default::default(),
+                film_waits: Vec::new(),
+                film_mask_landed: false,
                 held_in_full: false,
                 save_timer: slint::Timer::default(),
                 moving: None,

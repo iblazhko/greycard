@@ -2755,6 +2755,9 @@ pub(super) fn run(
                         ) {
                             Ok((made, print)) => {
                                 ai.given(key, &shape, model, print, b.print);
+                                if made.part.is_none() {
+                                    ai.gave_raster(key, b.turn, &shape, &made.raster);
+                                }
                                 Outcome::Mask {
                                     key,
                                     shape,
