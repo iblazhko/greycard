@@ -12,6 +12,7 @@ design note behind it.
 - A learned shape still being found shows a throbber in its row, and masks made for other frames after a paste show as a job. Thanks to @TobiasGrothmann (PR 750, [§1020](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1020-a-mask-that-is-not-made-yet.md))!
 - A default preset, chosen in Settings, is what every unedited raw starts from, and edited frames never move with it ([§1046](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1046-the-default-preset.md)).
 - The filmstrip can show flexible-width tiles, fixed-width tiles, or edge-to-edge frames, and hide names, ratings, or badges (discussion 303). Thanks to @alanqchen (PR 916, [§1049](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1049-the-filmstrip-in-tiles-or-fitted.md))!
+- Photos still developing are labeled, the preview on screen says what it is, and Compare zooms to the focus point or a click. Thanks to @alanqchen (PR 864, [§1068](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1068-library-says-developing.md))!
 
 ### Develop
 

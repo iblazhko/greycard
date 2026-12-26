@@ -1,4 +1,4 @@
-# Developing indicator, warning badges, and Compare zoom controls
+# §1068. Developing indicator, warning badges, and Compare zoom controls (2026-12-26)
 
 **Developing indicator and status line.** On Developed, Library Loupe and Compare now show progress per frame while developed pictures are being generated.
 - **Library Loupe on Developed:** Shows an animated `DevelopingPlate` pill in the bottom-left corner while `cull-developed && busy` is true.
