@@ -158,6 +158,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A TIFF scan gets no denoise of any kind; grain wants our wavelets
       in density with thresholds from the frame's own grain (research,
       2026-12-23)
+- [ ] The Fujifilm X-T6: no camera entry in rawler yet, so it goes
+      upstream first; a sample is in hand (discussion 988)
+- [ ] A raw from a body the decoder does not know can be called
+      half-copied when its data ends in zeros; it should be called
+      unsupported (discussion 988)
+- [ ] A Lumix LX3 raw opens with a green cast: its blue white balance
+      gain reads as 1.0 (issue 984)
 
 ### Masks, fill, and models
 
@@ -433,11 +440,12 @@ Requests nobody has agreed to yet. A line here is not a promise.
       a stock on hover in its menu (asked 2026-12-21).
 - [ ] A film reference white balance beside As shot, so the film's own
       daylight balance sets the white (issue 255)
-- [ ] The curve's dropper put down when Curves folds or a control in
-      another section is used, as the grading wheels are (issue 938)
 - [ ] One scratch clicked and traced along its line, before finding them
       all; dust found in density ahead of the Negative stage, small
       spots healed there (research, 2026-12-23)
+- [ ] A curve's selected point moved by the arrow keys, by 1 or by 5
+      with Shift, and Tab and Shift+Tab to the next and the last point,
+      as Capture One has it (issue 979)
 
 ### Library, sidecars, culling, and search
 
@@ -652,6 +660,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The folders under FOLDERS, and the subfolder tiles, from Z to A
       when chosen, so dated folders show the newest first (discussion
       971)
+- [ ] A face mode in the Loupe: a key zooms to a face, up and down step
+      between the faces, and left and right change frames and stay on
+      the same one, found by its place in the frame; the boxes in the
+      library index, shared with issue 351 (discussion 983)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1110,9 +1122,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Shift drag zoom, taken up in the middle of a pan: Shift
       added while panning starts the zoom, and let go it pans again,
       all in one drag (issue 874)
-- [ ] An icon's tip placed clear of the pointer, which covers its first
-      letters today: it sits 2 px under the icon, at its left edge
-      (issue 923)
 - [ ] A history step under the pointer that changes film, denoise, or
       Detail shown as it would be, by a develop that gives way; today
       the old develop stays up with a note (research, 2026-12-23)
@@ -1150,6 +1159,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       second window and small; on Wayland, check first that the
       compositor does not convert our converted picture again
       (issue 53; research, 2026-12-25)
+- [ ] Develop's right column back at its top when another photo opens,
+      as an option, or each photo's own place in it kept (issue 987)
+- [ ] The rating keys (0 to 5) and the label keys (6 to 9) rebindable in
+      Settings > Keys, after pick, reject, and unflag (issue 380)
 
 ## Leftovers
 

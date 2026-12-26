@@ -1,4 +1,4 @@
-# The curve's dropper put down on leaving Curves
+# §1055. The curve's dropper put down on leaving Curves (2026-12-26)
 
 2026-12-25. Issue 938: the curve's Pick taken up, a tone clicked, then
 Detail or Color used, and the next click on the picture still added a

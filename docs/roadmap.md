@@ -29,7 +29,6 @@ are in `docs/backlog.md`: an item moves here when we say yes to it.
       a save (§1038), tried by hand
 - [ ] A Fujifilm white balance shift counted in the camera match, but
       for bodies measured to bake it in, the X-H2 first (issue 944)
-- [ ] The curve's dropper put down on leaving Curves (issue 938)
 
 
 ## Planned

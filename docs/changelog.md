@@ -25,6 +25,7 @@ design note behind it.
 - A large Patch in grass, water, or stone now gets fine detail from the photo around it, where it came back blurred.
 - A new switch under Past the edge, off by default, fills a crop's empty corners from the picture instead of leaving them black ([§1054](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1054-filling-the-corners-past-the-pictures-edge.md)).
 - With Film on, the picture now follows Exposure, Effects, and Film sliders as you drag them at fit.
+- A Radial mask's square handles resize it without turning it, and the round handles turn it. Thanks to @alanqchen (PR 958, [§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-gradient-handles-that-resize-or-turn.md))!
 
 ### Library
 
@@ -56,6 +57,7 @@ design note behind it.
 - Under Last used, a crop turned to Portrait against the frame now opens that way on the next frames. Thanks to @christianheussy (PR 900, [§1033](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1033-last-used-keeps-portrait.md))!
 - The Info card shows the camera's picture style or film simulation under the camera and lens. Thanks to @aviyn (PR 915, [§1034](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1034-the-cameras-style-on-the-info-card.md))!
 - On Windows, greycard no longer closes by itself when the keyboard layout has no Latin letters (issue 930). Thanks to @Bokehlicious (PR 936, [§1047](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1047-a-menu-shortcut-the-layout-has-no-key-for.md))!
+- The name of an icon under the pointer is no longer covered by the pointer. Thanks to @Bokehlicious (PR 963, [§1056](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1056-an-icons-tip-clear-of-the-pointer.md))!
 
 ### Develop
 
@@ -81,6 +83,8 @@ design note behind it.
 - A Patch or Remove at the photo's edge matches its surroundings better, and snow in dark scenes stays white.
 - A Patch or Remove in grass, water, or gravel no longer fills with colored specks of false grain.
 - With Film on, dragging Exposure no longer redraws an unchanged picture at every move, so the slider stays smooth.
+- The curve's dropper is put down when you use another section or fold Curves. Thanks to @Bokehlicious (PR 962, [§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-the-curves-dropper-put-down-on-leaving-curves.md))!
+- Choosing a Color Grading wheel by its name closes the number being typed, so it no longer goes to the wrong wheel. Thanks to @Bokehlicious (PR 976, [§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-a-wheels-name-closes-the-number-typed.md))!
 
 ### Library
 
@@ -104,6 +108,7 @@ design note behind it.
 - A rating, label, or keyword changed in another program is kept when greycard next saves the photo ([§1038](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1038-a-save-keeps-what-another-program-wrote.md)).
 - A keyword or rotation changed in another program is kept when greycard saves, even after a save that could not write the XMP.
 - A pass over a locked library gives up after 5 seconds, also on a busy machine. Thanks to @Bokehlicious (PR 925, [§1044](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1044-the-wait-for-a-locked-library-by-the-clock.md))!
+- A photo opened in the Loupe before its folder is indexed now shows its capture time once the index has it. Thanks to @aviyn (PR 982)!
 
 ### Export
 

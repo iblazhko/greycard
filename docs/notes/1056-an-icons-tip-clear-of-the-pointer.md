@@ -1,4 +1,4 @@
-# An icon's tip clear of the pointer
+# §1056. An icon's tip clear of the pointer (2026-12-26)
 
 2026-12-25. Issue 923: the word over an icon came up 2 px under it, at
 its left edge, which is where the pointer's arrow hangs when it rests

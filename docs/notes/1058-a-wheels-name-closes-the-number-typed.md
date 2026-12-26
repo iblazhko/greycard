@@ -1,4 +1,4 @@
-# A wheel's name closes the number typed
+# §1058. A wheel's name closes the number typed (2026-12-26)
 
 2026-12-25, issue 974. With a number open in Color Grading's Hue or
 Strength, a click on another wheel's name put that wheel on the sliders

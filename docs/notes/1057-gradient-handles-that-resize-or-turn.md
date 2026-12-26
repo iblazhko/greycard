@@ -1,4 +1,4 @@
-# Gradient handles that resize or turn
+# §1057. Gradient handles that resize or turn (2026-12-26)
 
 A radial's square handles, at the ends of its axes, both resized the ellipse and turned it to face the pointer ([mask handles](029-mask-handles.md)). Resizing by hand almost always tilted it a little too. Since then the ellipse has had round turn handles of its own, so the square ones now only resize. The pointer is projected onto the handle's own axis to set that radius, and only the round handles turn the ellipse.
 

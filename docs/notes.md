@@ -1066,3 +1066,7 @@ in its section; the roadmap and the changelog only point at it.
 - [§1052. An export beside its raw, named as the raw](notes/1052-an-export-beside-its-raw-named-as-the-raw.md) (2026-12-25)
 - [§1053. JPEG XL, opened and exported](notes/1053-jpeg-xl-opened-and-exported.md) (2026-12-25)
 - [§1054. Filling the corners past the picture's edge](notes/1054-filling-the-corners-past-the-pictures-edge.md) (2026-12-25)
+- [§1055. The curve's dropper put down on leaving Curves](notes/1055-the-curves-dropper-put-down-on-leaving-curves.md) (2026-12-26)
+- [§1056. An icon's tip clear of the pointer](notes/1056-an-icons-tip-clear-of-the-pointer.md) (2026-12-26)
+- [§1057. Gradient handles that resize or turn](notes/1057-gradient-handles-that-resize-or-turn.md) (2026-12-26)
+- [§1058. A wheel's name closes the number typed](notes/1058-a-wheels-name-closes-the-number-typed.md) (2026-12-26)
