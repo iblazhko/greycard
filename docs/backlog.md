@@ -185,13 +185,13 @@ Requests nobody has agreed to yet. A line here is not a promise.
       mask or cut from it, and an experienced tester could not find
       the way; the Masks tab wants the next shape's entry under the
       mask it joins, with the mode in view. Asked 2026-10-18
-- [ ] A picture extended past its edge by the fill: something cut off
-      at the frame's edge made up from what is beside it. The crop can
-      reach past the edge since §844, and the empty area is the
-      fill's; the empty corners alone are on the roadmap. It rests on
-      a model that can make content with picture on one side only,
-      which the removal model was not trained for; made at the raw's
-      own resolution and noise or it shows (2026-11-14)
+- [ ] A picture extended past its edge by the fill: something cut off at
+      the frame's edge made up from what is beside it. The crop can
+      reach past the edge since §844, and the corners it leaves empty
+      are filled since §1054. The rest rests on a model that can make
+      content with picture on one side only, which the removal model was
+      not trained for; made at the raw's own resolution and noise or it
+      shows (2026-11-14)
 - [ ] AI upscaling
 - [ ] Maybe: a Fill painted but not generated kept in the sidecar, as
       a row in the list marked not made, so its strokes survive a quit;
@@ -551,10 +551,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The library and the caches placed where the user says, off the
       system drive (discussion 51, 2026-10-29; the folders open from
       Settings since §484)
-- [ ] Low: a window listing all of a file's metadata, the maker
-      notes' named values among it (whether the flash fired cannot be
-      told from METADATA today); read-only first, the editable fields
-      after (2026-11-15)
+- [ ] Low: a window listing all of a file's metadata, the maker notes'
+      named values among it; read-only first, the editable fields after
+      (2026-11-15)
 - [ ] The IPTC fields kept per frame in the sidecar and written into
       exports, GPS with them (issue 106, 2026-11-09; the author and
       the copyright for every export are §652 and §658). The fields
@@ -795,9 +794,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The Export menu kept off the picture or made movable: today it
       sits over the frame in the middle of the window, with no drag
       (Facebook, 2026-12-17)
-- [ ] Exported keywords also written where Immich reads tags
-      (TagsList, HierarchicalSubject, IPTC Keywords), checked against
-      Immich first (issue 351)
+- [ ] Exported keywords also written as `digiKam:TagsList` and IPTC
+      Keywords, for Immich, checked against Immich first;
+      `lr:hierarchicalSubject` is written since §973 (issue 351)
 - [ ] The Apple Photos library as a source on a Mac, as Photomator
       offers Files or Photos (issue 834)
 - [ ] A mask marked to be left out of an export, so one frame exports
@@ -902,9 +901,8 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] DX12 ran an Adreno X1-85 with no lost graphics card where
       Vulkan lost it on 0.15.0; why 0.15.0 loses it and 0.14.1 did
       not is unknown, the graphics crates being the same (issue 951)
-- [ ] A launch that finds the running instance not answering starts
-      anyway, and a window setup that hangs counts as a death of the
-      graphics card's start (an email, 2026-12-12)
+- [ ] A window setup that hangs counts as a death of the graphics card's
+      start (an email, 2026-12-12)
 - [ ] A Vulkan device whose driver reports conformance 0.0.0.0
       (Asahi's on an M1) is hidden by wgpu, and
       `WGPU_ALLOW_UNDERLYING_NONCOMPLIANT_ADAPTER=1` lets it through:
@@ -990,9 +988,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       so a line can sit near a horizon; the golden spiral's squares
       drawn, and a turn of its own for the spiral and the triangles
       (a tester, 2026-12-02)
-- [ ] The metering mode and the exposure compensation beside a
-      frame's other capture data, in the panel and in the tooltip
-      over a frame (§842; a tester, 2026-12-02)
+- [ ] The metering mode and the exposure compensation in the tooltip
+      over a frame, as in the panel since §1048 (§842; a tester,
+      2026-12-02)
 - [ ] History grouped by tool: a run of steps on one tool folded into
       one line that opens, so the timeline reads clean and nothing is
       lost
@@ -1197,15 +1195,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Color, tone, and camera matching
 
-- [ ] A Fujifilm DR frame's lift, what §775 left: the masks' models
-      see the frame unlifted; a merge's output and the command line's
-      linear DNG do not carry it; the camera match develops without
-      it, and its pairs at these settings register poorly (discussion
-      247); Reset to Original reads the RAF's head at each history
-      refresh for a frame whose history was trimmed; the other
-      makers' modes wait on a file that says by how much (D-Range
-      Priority is §823, and its Weak and Strong frames have been sent:
-      to be kept as test files)
+- [ ] A Fujifilm DR frame's lift, what §775 left: the masks' models see
+      the frame unlifted; a merge's output and the command line's linear
+      DNG do not carry it; the camera match's pairs at these settings
+      register poorly (discussion 247); Reset to Original reads the
+      RAF's head at each history refresh for a frame whose history was
+      trimmed; the other makers' modes wait on a file that says by how
+      much (D-Range Priority is §823, and its Weak and Strong frames
+      have been sent: to be kept as test files)
 - [ ] The DR lift measured on real frames (2026-11-30): 18 DR400
       frames of a GFX 100S II sit 0.06 stops under their camera JPEGs
       (sd 0.07), flat from shadow to highlight, and the camera's own
@@ -1361,11 +1358,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       any mosaic (§331)
 - [ ] The X-Trans denoiser, what is left (§731): fp16 copies for Core
       ML, and a tier's fetch taking only the network a library needs
-- [ ] The hot pixel others test counts a neighbor as lit by ratio and
-      sigma alone, so a defect's own bleed into the next photosite
-      (about three percent of its excess) spares it; ask the excess to
-      be a fraction of the candidate's, measured on the lanterns' one
-      recurring site (§229)
 - [ ] Exact denoiser tiling, only if a memory budget demands it (§13p)
 - [ ] The 5x5 patch at high ISO, only if a print prefers it (§13v)
 - [ ] The learned fill's range shift drifts under a lens correction:
@@ -1566,10 +1558,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       open avoids it is not known (pixls, a tester's log)
 - [ ] A fill too large for the card, refused before the card's budget
       is first read (§799): today that one waits for the walk
-- [ ] A radial mask's outline drawn where it acts under a keystone:
-      it assumes square axes, so its far side is off at a strong
-      tilt; wants the ellipse mapped through the perspective (found
-      at issue 291)
+- [ ] A radial mask's outline drawn where it acts under a keystone: it
+      is one ellipse through the center's two half axes, so its far side
+      is off at a strong tilt; wants the ellipse mapped through the
+      perspective (found at issue 291)
 - [ ] The parts masks kept by a file's content hash alone: a save
       from another app that leaves the hash as it was (the same
       length, a change past the hashed head) finds the old masks,
@@ -1619,8 +1611,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Subject asks 6.5 GiB free, so an 8 GB card with a photo open often
       runs it on the CPU, about 14 s: profile its 5.9 GiB peak and
       shrink it (research, 2026-12-22; issue 889)
-- [ ] A brush mask's radius does not follow a quarter turn of the frame
-      as a repair's stroke does (format read, 2026-12-22)
 - [ ] The learned X-Trans denoiser's loads on the card are asked for by
       figures not measured on it (§1029)
 - [ ] A Fast fill can stay on the CPU for a card that is short only of
@@ -1764,8 +1754,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The library index's stored develop key takes the film as
       written, so on a machine with no pack a row read from the
       index alone misses until its sidecar is read (§917)
-- [ ] The film is untested with masks, soft proof, and HDR output,
-      and has no chapter in the guide beyond the tab's line (§917)
+- [ ] The film is untested with masks, soft proof, and HDR output (§917)
 - [ ] A base missing from a preset or a hand-written sidecar is
       matched at each develop and not written back (§911)
 - [ ] The film's keys: a key salted in the instant between the
@@ -1795,9 +1784,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       shadow is doubled as before; a shadow fade like Clarity's would
       hold the second. Tried on wildlife frames, which the measurement
       had none of
-- [ ] Grain in an export made larger than the frame: check that it is
-      drawn at the export's size and not scaled with the picture (a
-      pixls tester, 2026-11-22); unverified
 - [ ] The curve's dropper under a mask: the picked tone leaves the
       masks out (`finish::pick`), so where a mask changes exposure or
       its own curves the point lands off the tone picked in the global
@@ -1945,18 +1931,15 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       is never cleaned up, and holds its frame refused once the
       sidecar is deleted; removing it wants a per-platform check
       that the process is dead (issue 603)
-- [ ] The scan clears a row's marks on a stat I/O error, the watcher
-      ignores a `.gcd` deleted, and a refused frame on screen is not
-      read again after the launch pass (issue 603's review)
+- [ ] The watcher ignores a `.gcd` deleted, and a refused frame on
+      screen is not read again after the launch pass (issue 603's
+      review)
 - [ ] A rating joined by time lets a machine whose clock runs ahead
       win with its older rating (issue 603's review)
 - [ ] A Lightroom root at the path the catalog names is taken on one
       sampled file being there, with no check of sizes; the guess's
       size check would turn down another library at a reused drive
       letter (issue 497's review)
-- [ ] A save rereads the XMP it is about to rewrite whole, with no
-      bound (`xmp::stage_dated`); every other read stops at 64 MB
-      (§705). Bounding it makes the save of a larger one fail
 - [ ] An edit's pictures made from bytes since written over can be
       kept: a save that changes a file only past its hashed 64 KB head
       at the same length, landing while a keeping or a reduced develop
@@ -2005,10 +1988,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       has its head read twice, for the stars and for a lift (§775),
       which one read in core could serve; a load that read the stars
       does not hand them to the index
-- [ ] A root looked at again (§787), what is left: a read that
-      never returns, a root offline at launch, files failing one by
-      one, and a disk that drops while nothing reads it. The log
-      from issue 329 showed none of these (§788)
+- [ ] A root looked at again (§787), what is left: a read that never
+      returns, files failing one by one, and a disk that drops while
+      nothing reads it. The log from issue 329 showed none of these
+      (§788)
 - [ ] A thumbnail answer older than the tile's, what is left: where a
       frame sits in two cells (the export queue's view) the frame's
       shared marks can still be set by the older cell's answer, and a
@@ -2313,8 +2296,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       black middle of a dark object on a bright ground: the wider
       hold harmed crossing hairs and was taken out; its patch and
       scenes are kept (§747)
-- [ ] A focus stack of X-Trans frames tested: the synthetic DNG
-      writer writes Bayer only (§739)
+- [ ] A focus stack of X-Trans frames tested: `write_xtrans_dng`, as the
+      HDR merge's tests use it, can now make the frames (§739)
 - [ ] A noisy focus stack's faint texture: little is gained at four
       times the noise, and nothing in deep shadows (§740)
 - [ ] A focus stack of two to five frames, or of coarse steps, placed
@@ -2326,8 +2309,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       at display white measured on a real bracket (§528); a noise model
       with the merge's steps in it for its readers; a faster Deflate in
       rawler, upstream (libflate does 30 MB/s a thread, §536); the
-      per-frame learned denoiser offered in the action and the command
-      line; the measurement on a real tripod bracket
+      per-frame learned denoiser at a first HDR merge, where today it is
+      chosen by making the merge again (§537, §541); the measurement on
+      a real tripod bracket
 - [ ] Phase 2's leftovers (§530): a merge in strips so the 100 MP cap
       can go (a 20-frame handheld set is refused only after its walk;
       two shifted 61 MP frames are refused, issue 417; first a
@@ -2516,9 +2500,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The first open of a frame on a machine with no GPU: the
       demosaic (1.2 s at 45 MP) is most of a fresh base's 1.9 s on
       eight threads (§378, §386); with a GPU it runs there (§591, §606)
-- [ ] `stack.rs`'s warp: rows written the way the lens correction's and
-      `register.rs`'s (§963) were, with captured models re-read per
-      pixel
 - [ ] The lens blur's longest submission on an integrated card is a
       third of a second against the quarter aimed at (§922): its
       strips mix kernels whose cost varies with the picture; a rate
@@ -2532,11 +2513,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       config and cache folders; the UI tests' scratch data folder is
       shared by a checkout's runs, so a test that writes there would
       leak, and its path's length still moves the window's layout
-- [ ] The tests' scratch folders, what the drop guard left: the
-      engine's `edited::Rig` drops its guard without stopping the
-      worker, which can write the folder again; `Scratch` has no
-      `must_use`; and edit-io's `key.rs`, `pp3.rs`, and `looks.rs`
-      helpers and the ad-hoc `temp_dir()` uses are not converted
+- [ ] The tests' ad-hoc `temp_dir()` uses are not converted to the
+      `Scratch` drop guard (`rawler_backend.rs`, `lcp.rs`, and others)
 - [ ] The i915 error dump from issue 434 (Comet Lake, a 60 MP frame)
       shows the card hung inside one compute dispatch of ours, the
       context 30 s into its GPU time: one long dispatch, as §922
@@ -2598,9 +2576,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       result back, 53 ms a trip at 24 MP and 129 at 45: kept on the
       card between stages, about 0.1 s of a 0.35 s base (audit,
       2026-12-22)
-- [ ] Film falls to the CPU when a kept learned model holds the card:
-      16 s against 1 s at 102 MP, for 0.1 GiB short; let go of the
-      model's session for it (audit, 2026-12-22)
 - [ ] GPU pipelines are built on the worker at a control's first use,
       so the first develop is 0.96 s against 0.34 with a new driver
       cache, likely far more on DX12: build the common sets ahead on a
@@ -2614,8 +2589,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       26 ms against 14 with it on at 24 MP (audit, 2026-12-22)
 - [ ] A mask's Clarity is made on the CPU the first time on a frame,
       0.15 s at 24 MP, then 12 to 58 ms (audit, 2026-12-22)
-- [ ] A second lens correction is a second trip to the card, 0.1 s a
-      move at 45 MP (audit, 2026-12-22)
 - [ ] The export's finish costs more on pictures with strong colors,
       likely the gamut roll's powf and log2f; the highlight inpaint
       copies the whole mosaic when nothing is clipped; the lens lookup
@@ -2678,10 +2651,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 
 ### Platforms, packaging, and code health
 
-- [ ] Tests leave their scratch folders in the temp folder: the
-      import tests one each a run, and the fill's past-the-cap tests
-      28 MB each, which on a tmpfs is memory until the next boot.
-      End them with `remove_scratch`, as the index tests do
 - [ ] On one Windows PC `dxcompiler.dll` sat beside the editor and
       FXC still compiled the shaders; nothing in the log says which
       compiler loaded or why DXC did not (issue 600)
@@ -2745,9 +2714,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       it runs off the window: unmeasured, a study first (§720)
 - [ ] "Write the XMP, then the sidecar" is written six times:
       `write_file`, culling's unreject, the batch save, sync, the
-      export's record, and a detached save at a move (§720). Only
-      the export's record reads the XMP first, and the unreject
-      keeps no mark and no turn
+      export's record, and a detached save at a move (§720). The
+      unreject passes no turn
 - [ ] `sheet-open()` defined from `sheets-up`, one list in place of
       two; the every-sheet focus test made cheaper, 45 s today (§664)
 - [ ] The CPU-only ONNX Runtime's download cut from 139 MB to the
@@ -2922,11 +2890,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       timed out once at 20 s under a loaded machine (gates run 585),
       and passed nine times after; its waits may be too tight for a
       busy runner
-- [ ] The engine's
-      `the_fill_round_holds_less_than_a_walk_from_the_decode` failed
-      once in a full gates run by 5 KB in 27.9 MB, the round against
-      one walk, and passed three times alone; its margin is too thin
-      under load (gates 588)
 - [ ] Hand test owed on Windows: the window moved between a 200% and a
       100% monitor (Win+Shift+Arrow, maximized and not) keeps its size
       and its maximize; §1030 landed untried there (issue 839)
@@ -2993,9 +2956,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The window's size and place are written at a close or a quit
       only, so an editor ended by a signal, a force quit, or a logout
       opens as it was the time before (§623). Low priority
-- [ ] The filter's ranges, what is left (§695): Home, End, Page Up,
-      and Page Down with a handle focused change the frame; both
-      handles say one label to a screen reader
+- [ ] The range sliders left in Edit and Masks (the Negative's Points, a
+      Depth mask's range): Home, End, Page Up, and Page Down with a
+      handle focused change the frame (§695)
 - [ ] A screen reader's press while a menu is up: the mask row
       ignores it, as a click only closes the menu; the preset,
       collection, strip, and grid rows have the same guard on a click
