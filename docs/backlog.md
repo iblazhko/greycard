@@ -2148,8 +2148,17 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A pass over a local folder can wait without limit on a hung share,
       when it asks whether a moved file's old copy still exists there
       (read 2026-12-22, not reproduced)
-- [ ] A prune removes the frames' rows but leaves the archive writes
-      owed to them (audit, 2026-12-22)
+- [ ] An archive write owed to a frame whose whole folder was deleted
+      outside greycard, or whose copy was never known, waits for good
+      and stays in the status line's count, forgotten or not. Forget and
+      `--prune` keep owed writes on purpose (§244): a sidecar left
+      behind, or a moved frame, still needs them. The catch-up should
+      drop one when the folder is gone under a root that answers
+- [ ] The archive's catch-up does not check that the file at an owed
+      path is still the same photo: with the archive away, a frame
+      deleted and another photo given its exact path and edited could
+      have its sidecar written to, or joined with, the old photo's
+      archive copy (read 2026-12-26, not reproduced)
 - [ ] A Lightroom catalog's damaged metadata table is read short,
       unsaid, so some titles and lens tilts are missing (audit,
       2026-12-22)
