@@ -110,6 +110,7 @@ design note behind it.
 - A keyword or rotation changed in another program is kept when greycard saves, even after a save that could not write the XMP.
 - A pass over a locked library gives up after 5 seconds, also on a busy machine. Thanks to @Bokehlicious (PR 925, [§1044](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1044-the-wait-for-a-locked-library-by-the-clock.md))!
 - A photo opened in the Loupe before its folder is indexed now shows its capture time once the index has it. Thanks to @aviyn (PR 982)!
+- Switching between Camera JPEG and Developed in the Loupe no longer moves the panel under the Info card by a line. Thanks to @aviyn (PR 977, [§1060](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1060-the-info-cards-size-line-is-kept.md))!
 
 ### Export
 

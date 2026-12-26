@@ -1,4 +1,4 @@
-# The Info card's size line is kept while empty (2026-12-25)
+# §1060. The Info card's size line is kept while empty (2026-12-25) (2026-12-26)
 
 The size on Info's card is the developed picture's, so the Loupe on
 Camera JPEG has none. The panel's head used to give it a row of a fixed

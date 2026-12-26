@@ -1070,3 +1070,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1056. An icon's tip clear of the pointer](notes/1056-an-icons-tip-clear-of-the-pointer.md) (2026-12-26)
 - [§1057. Gradient handles that resize or turn](notes/1057-gradient-handles-that-resize-or-turn.md) (2026-12-26)
 - [§1058. A wheel's name closes the number typed](notes/1058-a-wheels-name-closes-the-number-typed.md) (2026-12-26)
+- [§1059. Dependabot reads the SignPath action too (2026-12-25)](notes/1059-dependabot-reads-the-signpath-action.md) (2026-12-26)
+- [§1060. The Info card's size line is kept while empty (2026-12-25)](notes/1060-the-info-cards-size-line-is-kept.md) (2026-12-26)

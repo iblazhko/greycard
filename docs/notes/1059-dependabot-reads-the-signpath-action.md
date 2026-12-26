@@ -1,4 +1,4 @@
-# Dependabot reads the SignPath action too (2026-12-25)
+# §1059. Dependabot reads the SignPath action too (2026-12-25) (2026-12-26)
 
 For GitHub Actions, Dependabot's `/` means `.github/workflows` and an
 `action.yml` at the root of the repository, nothing deeper. Our one
