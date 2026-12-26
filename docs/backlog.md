@@ -2342,11 +2342,26 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       907 added compares paths
 - [ ] `greycard export --filter`: an unreadable filter's error names
       `--filter`, and the refused term is quoted (§884)
-- [ ] A retouched export whose mark another program stripped is
-      deleted or moved with its raw as the camera's JPEG (§972),
-      likelier now the names match (§1052): leave any picture the
-      raw's sidecar records under that name in that folder; before
-      0.16.0 ships
+- [ ] A retouched export with no mark still goes with its raw where its
+      folder's name is no longer the recorded one: renamed, remounted
+      under another name, or exported through a link and opened by its
+      real name (§972)
+- [ ] The same where the record is gone: undone past and edited over
+      with a later export elsewhere, Clear history, `--no-sidecars`, or
+      the raw it was made from deleted before the other raw of its stem
+- [ ] The same where an accented file or folder name is spelled in NFC
+      in the record and NFD on the disk: needs a normalizer, which no
+      crate of ours depends on
+- [ ] A raw's short XMP (`IMG_1.xmp`) stays behind with a retouched,
+      unmarked export when the raw moves (Move rejects, Move frames);
+      Move back reunites them
+- [ ] The delete confirm lists the folder once for each JPEG that
+      changed while the sheet was open, on the window's thread: list
+      each folder once (a review, 2026-12-26)
+- [ ] Proposed: also leave a picture a sidecar records by name in any
+      folder when it was not written within a minute of its raw; times
+      would only ever keep a file, at the cost of camera JPEGs left
+      behind after a copy that lost their times
 - [ ] An unmarked JPEG export (Metadata: None) could take the raw's
       plain name if the library told it by the sidecar's record (§1052)
 - [ ] An export written within a minute of its raw's own time shows
