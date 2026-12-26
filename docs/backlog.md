@@ -1731,6 +1731,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       empty, makes a Subtract first shape at the next press; a Sky's
       Pick with the Sky itself undone makes a new Sky without that pick
       (a review of PR 961; the same on master)
+- [ ] A discrete card reopens the fill models for each fill; we have no
+      timing for Best on an RX 6700 XT, and a Discord report calls the
+      retouch tools extremely slow there
 
 ### Develop tools and film
 
@@ -2262,6 +2265,21 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The Info card's size on Camera JPEG in the Loupe and Compare:
       it is left out there and shown on Developed, so the panel jumps
       by a line (issue 595)
+- [ ] A launch pass reads again every unchanged raw that has another
+      program's XMP beside it: the XMP is parsed each launch, and one
+      with an orientation makes us read a whole NEF, ARW, RW2, ORF, or
+      DNG for the raw's own. Read only the metadata pieces, and skip the
+      summary when the sidecar's hash matches the row's (a Discord
+      report, 44,000 frames, a walk of over 35 minutes; being fixed)
+- [ ] A walk stopped by a save, a folder opened, a root added, or a
+      catalog import starts its folder over, so one save can throw away
+      half an hour in a large folder: resume at the file
+- [ ] Each frame with an XMP named for the whole file lists its folder
+      again to find the frames that share its stem, which is quadratic
+      in a large folder: list once a pass
+- [ ] The user guide promises a × on a waiting index pass in the jobs
+      list; no code was found behind it (read only, not tried in a
+      window)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2649,6 +2667,11 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       (issue 972)
 - [ ] Slider speed on a Mac is unmeasured: Metal, and swapping on an
       8 GB machine, are still open for issue 972
+- [ ] The index thread runs at the same CPU and disk priority as the
+      thumbnails, opens, and fills, and does not yield to them; local
+      files are read one after another
+- [ ] A NEF's thumbnail reads the whole raw; read the preview in pieces
+      as for a CR3 or RAF
 
 ### Platforms, packaging, and code health
 
