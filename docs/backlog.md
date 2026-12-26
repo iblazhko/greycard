@@ -1704,6 +1704,13 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] "Not now" on a download for a shape below one that removed
       itself leaves that shape listed, masking nothing (PR 961, read
       only)
+- [ ] After an Undo brings back an earlier mask or shape, the chosen
+      row stays at its old place, so the panel shows the neighbor
+      (confirmed on master, 2026-12-26)
+- [ ] An Object asked for under Subtract, undone until its mask is
+      empty, makes a Subtract first shape at the next press; a Sky's
+      Pick with the Sky itself undone makes a new Sky without that pick
+      (a review of PR 961; the same on master)
 
 ### Develop tools and film
 
