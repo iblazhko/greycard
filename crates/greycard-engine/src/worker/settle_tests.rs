@@ -76,6 +76,8 @@ struct Rig {
     go: Option<std::sync::mpsc::Sender<()>>,
     /// The worker's context's sharpen working set.
     watch: greycard_gpu::SharpenWatch,
+    /// The rate the worker's context goes by for a film's whole print.
+    film_rate: greycard_gpu::FilmRate,
     /// Whether that context keeps it at rest (a discrete GPU's).
     keeps: bool,
 }
@@ -127,6 +129,7 @@ impl Rig {
         // window's is, watched.
         let own = greycard_gpu::Context::from_device(ctx.device(), ctx.queue()).ok()?;
         let watch = own.sharpen_watch();
+        let film_rate = own.film_rate();
         let keeps = own.keeps_sharpen_planes();
         worker.set_context(own);
         worker.set_thumb_cache(Some(
@@ -148,6 +151,7 @@ impl Rig {
             b,
             go: Some(go),
             watch,
+            film_rate,
             keeps,
         };
         rig.worker.send(open(&rig.a, 1));
@@ -279,6 +283,70 @@ fn a_save_waits_past_a_held_slider_s_picture() {
     assert_eq!(rig.next().developed(), Some((3, false, 20)));
     assert!(matches!(rig.next(), Said::Kept));
     assert!(rig.kept(&edit).is_some());
+    rig.end();
+}
+
+/// Under a film the develop after a held slider's print of the same edit
+/// makes the whole print at once, the held one up meanwhile; of another
+/// edit, or with no held print before it, a quick one first, and the
+/// settle. That is on a device too slow to print the frame whole in a
+/// drag, and the rate it goes by is its last whole print's
+/// (`film::prints_on_device`), which on this frame is near the budget
+/// with lavapipe: we note a slow one before each develop.
+#[test]
+fn the_whole_print_follows_a_held_one_with_nothing_between() {
+    let Some(rig) = Rig::new(Some(FIT), "Cam", false) else {
+        skipped("the whole print after a held one");
+        return;
+    };
+    let pack = crate::film::use_made_pack();
+    let edit = |exposure: f32| {
+        let mut edit = twenty();
+        edit.film.enabled = true;
+        edit.film.negative = crate::film::default_negative(&pack).unwrap();
+        edit.film.paper = crate::film::default_paper(&pack, &edit.film.negative).unwrap();
+        edit.film.base = Some(-0.5);
+        edit.light.exposure = exposure;
+        edit
+    };
+    // Whether a settle followed the develop of `at` on a slow device.
+    // Each picture is noted before it is said, so the rate stands.
+    let settles = |at: f32, generation: u64| {
+        rig.film_rate.note(10.0);
+        rig.worker.send(develop(&edit(at), generation));
+        let (g, settles, _) = rig.next().developed().expect("a picture");
+        assert_eq!(g, generation);
+        if settles {
+            let (g, again, _) = rig.next().developed().expect("the settle's");
+            assert_eq!((g, again), (generation, false));
+        }
+        settles
+    };
+    // A frame large enough for a quick print to be worth making.
+    let large = rig.dir.join("large.dng");
+    crate::testing::linear_dng(&large, 1200, 800, "Test", "Cam");
+    rig.worker.send(open(&large, 2));
+    rig.worker.set_seen(Some(FIT));
+    assert_eq!(rig.next().developed().map(|d| d.1), Some(false), "an open");
+    assert!(settles(0.2, 3), "no held print");
+    let held = |exposure: f32, generation: u64| {
+        rig.worker.send(Job::DevelopHeld {
+            edit: edit(exposure),
+            generation,
+            turn: 0,
+            of: None,
+            factor: 4,
+        });
+        let said = rig.next().developed();
+        assert_eq!(said, Some((generation, true, 0)), "reduced");
+    };
+    held(0.4, 4);
+    assert!(!settles(0.4, 5), "the whole print at once");
+    rig.quiet();
+    held(0.5, 6);
+    assert!(settles(0.6, 7), "another edit's");
+    // What was up is gone with that develop.
+    assert!(settles(0.5, 8), "gone");
     rig.end();
 }
 

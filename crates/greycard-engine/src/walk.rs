@@ -3632,7 +3632,7 @@ fn cpu_op(
             match crate::film::apply(image, stage, &give_way).map_err(failed)? {
                 crate::film::Applied::Printed(print, read) => {
                     // The regions stay the scene's, placed on the print.
-                    st.taps.guide = st.taps.guide.take().map(|g| Arc::new(g.over(&print)));
+                    place_on_print(st, &print, stage);
                     st.buf = Buf::Working(Arc::new(print));
                     st.meta.source = Source::Film(read);
                 }
@@ -3653,6 +3653,18 @@ fn cpu_op(
         }
     }
     Ok(())
+}
+
+/// The regions' plane under `stage`'s `print`, whose cells place a
+/// pixel in them ([`greycard_render::finish::Guide::over`]).
+fn place_on_print(st: &mut Carried, print: &WorkingImage, stage: &crate::film::FilmStage) {
+    let full = (st.meta.full.0 as usize, st.meta.full.1 as usize);
+    st.taps.guide = st.taps.guide.take().map(|g| {
+        Arc::new(match stage.reduced_by {
+            1 => g.over(print),
+            k => g.over_reduced(print, k as usize, full),
+        })
+    });
 }
 
 /// What the Negative stage used, in one line of the log: the base,
@@ -3943,7 +3955,7 @@ fn device_run(
             match crate::film::apply_on_device(ctx, input, stage, &give_way, &mut let_go)? {
                 crate::film::Applied::Printed(print, read) => {
                     // The regions stay the scene's, placed on the print.
-                    st.taps.guide = st.taps.guide.take().map(|g| Arc::new(g.over(&print)));
+                    place_on_print(st, &print, stage);
                     st.buf = Buf::Working(Arc::new(print));
                     st.meta.source = Source::Film(read);
                 }

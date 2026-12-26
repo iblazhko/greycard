@@ -986,7 +986,19 @@ impl Guide {
     /// print: the regions stay the scene's, and the cells are the
     /// print's, since a pixel is placed among cells of its own picture.
     pub fn over(&self, print: &WorkingImage) -> Self {
-        let cells = GuideCells::of_image(print);
+        self.over_cells(GuideCells::of_image(print))
+    }
+
+    /// [`Guide::over`] for a print made of the picture reduced by
+    /// `factor` ([`crate::reduce::reduce_to_cover`]), `full` the
+    /// picture's own size: the cells are this plane's, each the mean of
+    /// the print's pixels it lies over, as of the print laid up on the
+    /// picture's pixels.
+    pub fn over_reduced(&self, print: &WorkingImage, factor: usize, full: (usize, usize)) -> Self {
+        self.over_cells(GuideCells::of_reduced(print, factor, full))
+    }
+
+    fn over_cells(&self, cells: GuideCells) -> Self {
         if (cells.width, cells.height) != (self.width, self.height) {
             debug_assert!(self.data.is_empty(), "a print of another size");
             return self.clone();
@@ -1122,6 +1134,46 @@ impl GuideCells {
             spread,
             ..cells
         }
+    }
+
+    /// The cells of a `full` picture of which `image` is the reduced one
+    /// by `factor`: those of `image` with each pixel laid over the block
+    /// it stands for, read once a pixel and weighed by its share of the
+    /// cell.
+    fn of_reduced(image: &WorkingImage, factor: usize, full: (usize, usize)) -> Self {
+        let factor = factor.max(1);
+        let mut cells = Self::of(0, 0, &|_, _| [0.0; 3]);
+        cells.picture = full;
+        cells.scale = full.0.max(full.1).div_ceil(GUIDE_EDGE).max(1);
+        cells.width = full.0.div_ceil(cells.scale);
+        cells.height = full.1.div_ceil(cells.scale);
+        // The reduced pixels under a span of the picture's, and how many
+        // of the span's each covers.
+        let under = |span: std::ops::Range<usize>, most: usize| {
+            (span.start / factor..=(span.end - 1) / factor).map(move |i| {
+                let n = ((i + 1) * factor).min(span.end) - (i * factor).max(span.start);
+                (i.min(most - 1), n as f32)
+            })
+        };
+        let measured: Vec<(f32, f32)> = (0..cells.width * cells.height)
+            .into_par_iter()
+            .map(|i| {
+                let (xs, ys) = cells.span(i % cells.width, i / cells.width);
+                let n = (xs.len() * ys.len()) as f32;
+                let (mut acc, mut squares) = (0.0f32, 0.0f32);
+                for (y, wy) in under(ys, image.height) {
+                    for (x, wx) in under(xs.clone(), image.width) {
+                        let v = guide_luminance(image.pixel(x, y));
+                        acc += wx * wy * v;
+                        squares += wx * wy * v * v;
+                    }
+                }
+                let mean = acc / n;
+                (mean, (squares / n - mean * mean).max(0.0))
+            })
+            .collect();
+        (cells.data, cells.spread) = measured.into_iter().unzip();
+        cells
     }
 
     /// The pixels of cell (`gx`, `gy`): columns, then rows.
@@ -6332,6 +6384,40 @@ mod tests {
             }
         }
         [band, lighter]
+    }
+
+    /// The plane under a reduced print has the cells of that print laid
+    /// up on the picture's own pixels: the whole picture's grid, where a
+    /// block straddles two cells or the picture's edge cuts it too.
+    #[test]
+    fn a_reduced_print_s_cells_are_those_of_it_laid_up() {
+        // Cells of three and of one pixel, by factors that split them.
+        for (w, h) in [(2600usize, 47usize), (61, 83)] {
+            let data = (0..w * h)
+                .flat_map(|i| {
+                    let v = 0.02 + 0.9 * ((i * 7919) % 1013) as f32 / 1013.0;
+                    [v, 0.8 * v, 0.5 * v + 0.1]
+                })
+                .collect();
+            let image = WorkingImage::from_data(w, h, data).expect("a picture");
+            let guide = guide_plane(&image);
+            for k in [1usize, 2, 3, 5] {
+                let small = crate::reduce::reduce_to_cover(&image, k);
+                let up = (0..w * h)
+                    .flat_map(|i| small.pixel(i % w / k, i / w / k))
+                    .collect();
+                let up = WorkingImage::from_data(w, h, up).expect("laid up");
+                let (got, want) = (guide.over_reduced(&small, k, (w, h)), guide.over(&up));
+                assert_eq!((got.width, got.height), (want.width, want.height));
+                assert_eq!((got.scale, &got.data), (want.scale, &want.data));
+                for (got, want) in [(&got.cells, &want.cells), (&got.hold, &want.hold)] {
+                    assert_eq!(got.len(), want.len());
+                    let off = got.iter().zip(want).map(|(a, b)| (a - b).abs());
+                    let worst = off.fold(0.0, f32::max);
+                    assert!(worst < 1e-3, "{w}x{h} by {k}: {worst}");
+                }
+            }
+        }
     }
 
     #[test]

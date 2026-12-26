@@ -975,12 +975,18 @@ pub(super) fn run(
             ),
             job => (job, None),
         };
+        // Whether the last of a drag's prints is what this one is to show.
+        let mut print_up = false;
         if held_by.is_none()
             && matches!(
                 job,
                 Job::Open { .. } | Job::Develop { .. } | Job::DevelopAside { .. }
             )
         {
+            if let Job::Develop { edit, turn, .. } = &job {
+                let seen = lock.lock().expect("worker queue").seen;
+                print_up = super::held::print_up(held_frame.as_ref(), edit, *turn % 4, seen);
+            }
             held_frame = None;
         }
         // A develop asked for gives up the fills of the last; any job
@@ -2156,7 +2162,10 @@ pub(super) fn run(
                             }
                         }
                     }
+                    // Nothing quick before the whole print where a held
+                    // slider's is up.
                     let seen = lock.lock().expect("worker queue").seen;
+                    let seen = seen.filter(|_| !print_up);
                     let mut round = Round::first_seen(seen).superseded();
                     // As the open's (above).
                     let release = gpu.as_ref().map(card_release);

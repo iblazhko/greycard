@@ -7829,13 +7829,14 @@ fn a_timing_run_or_a_capture_opens_in_no_remembered_mode() {
         all.extend_from_slice(args);
         crate::Cli::try_parse_from(all).unwrap()
     };
-    let runs: [&[&str]; 9] = [
+    let runs: [&[&str]; 10] = [
         &["--snapshot", "a.png", "x"],
         &["--screenshot", "a.png", "x"],
         &["--time-sharpen", "3", "x"],
         &["--time-clarity", "3", "x"],
         &["--time-dehaze", "3", "x"],
         &["--time-texture", "3", "x"],
+        &["--time-drag", "exposure,clarity", "x"],
         &["--time-cull", "3", "x"],
         &["--time-select", "3", "x"],
         &["--time-scroll", "3", "x"],

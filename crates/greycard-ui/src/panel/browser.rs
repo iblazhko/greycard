@@ -2957,6 +2957,7 @@ fn follow_paths(st: &mut State, was: &Path, to: &Path) {
                 white_cache: _,
                 shown_white: _,
                 debounce: _,
+                held_pause: _,
                 live: _,
                 send_now: _,
                 held_reduced: _,

@@ -1839,8 +1839,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       size (the scan's unsharp mask); within 6% at other sizes.
 - [ ] Film: on a slow GPU, leaving a photo before its whole print lands
       can leave its tile on the camera's picture until made another way.
-- [ ] Film: keep the picture from before the print on the GPU, so a
-      release repeats no sharpen and download (about 560 MB at 47 MP).
 
 ### Library, sidecars, culling, and search
 
@@ -2571,12 +2569,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       has the models let go as readily as a large one, and each fill
       queued after may load the 4.7 GiB model again, 2 to 8 s; a least
       size could weigh the two
-- [ ] With Film on, every Exposure move is a develop with a film
-      print, each doing full-frame work for a small print, and the
-      viewport redraws an unchanged picture at every move beside it;
-      on a slow card one print can take seconds (issue 972, measured
-      2026-12-25; fixes being built: skip the redraw, and a reduced
-      print while held)
+- [ ] With Film on, the whole print after a slider's release still
+      takes seconds on a slow card (about 11 s at 60 MP on an
+      integrated GPU), and a held move at 1:1 is still a whole print
+      (issue 972)
 - [ ] Clarity, Texture, and Sharpen develop along the drag since
       0.15.0, and on a slow card the handle stutters (60 to 220 ms a
       frame where 0.14.1 gave 17); hold them until the slider pauses

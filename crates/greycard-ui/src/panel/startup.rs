@@ -1715,6 +1715,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
                         }
                     }
                     let (texture, drew) = renderer.render(vw, vh, &view);
+                    crate::panel::time_drag::frame(pending.is_some());
                     if drew {
                         crate::panel::drag::drawn(st.develop.drawn_generation, |done| {
                             renderer.when_done(done)
@@ -2032,6 +2033,7 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
     // Never in a run the command line owns, which fails as it did, nor
     // in one chosen by hand.
     let owned = crate::open_note::scripted(&cli);
+    crate::panel::time_drag::start(&app, &cli.time_drag);
     crate::software_start::watch_surface();
     let ran = match crate::software_start::survive_setup(
         || crate::gpu_lost::survive(|| app.run(), Ok(())),
@@ -3437,6 +3439,7 @@ pub(crate) fn scripted_start(cli: &crate::Cli) -> bool {
         || cli.time_clarity.is_some()
         || cli.time_dehaze.is_some()
         || cli.time_texture.is_some()
+        || !cli.time_drag.is_empty()
         || cli.time_cull.is_some()
         || cli.time_select.is_some()
         || cli.time_scroll.is_some()
