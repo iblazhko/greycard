@@ -86,6 +86,11 @@ Requests nobody has agreed to yet. A line here is not a promise.
       first, lifted ones filling a group under 20; D-Range Priority
       stays apart; checked on GFX 50R frames first, on top of PR 959
       (issue 947)
+- [ ] More Fujifilm bodies measured for a white balance shift in the
+      raw's gains, fmontagut's X-Pro2 and X-Pro1 first (PR 959)
+- [ ] Whether a white balance shift changes a black and white camera
+      JPEG enough for a look of its own; today a shifted one gets its
+      own group (PR 959)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -455,6 +460,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A curve's selected point moved by the arrow keys, by 1 or by 5
       with Shift, and Tab and Shift+Tab to the next and the last point,
       as Capture One has it (issue 979)
+- [ ] The film's grain moves the mean light: at 200% it lifts the tone
+      by up to 4.5 8-bit steps, and on Portra 400, VISION3 50D, and
+      Velvia 50 the mean swings about once a stop. Find whether the port
+      or the profiles cause the swing, then keep the mean (PR 995)
 
 ### Library, sidecars, culling, and search
 
