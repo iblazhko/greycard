@@ -86,6 +86,7 @@ design note behind it.
 - The curve's dropper is put down when you use another section or fold Curves. Thanks to @Bokehlicious (PR 962, [§1055](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1055-the-curves-dropper-put-down-on-leaving-curves.md))!
 - Choosing a Color Grading wheel by its name closes the number being typed, so it no longer goes to the wrong wheel. Thanks to @Bokehlicious (PR 976, [§1058](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1058-a-wheels-name-closes-the-number-typed.md))!
 - A raw from a Fujifilm camera we do not support yet now says so, instead of being called half-copied.
+- Stepping to another photo in the middle of a Heal, Clone, or Fill stroke no longer changes that photo's own repairs. Thanks to @Bokehlicious (PR 965, [§1061](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1061-a-stroke-ends-with-its-frame.md))!
 
 ### Library
 
@@ -111,6 +112,7 @@ design note behind it.
 - A pass over a locked library gives up after 5 seconds, also on a busy machine. Thanks to @Bokehlicious (PR 925, [§1044](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1044-the-wait-for-a-locked-library-by-the-clock.md))!
 - A photo opened in the Loupe before its folder is indexed now shows its capture time once the index has it. Thanks to @aviyn (PR 982)!
 - Switching between Camera JPEG and Developed in the Loupe no longer moves the panel under the Info card by a line. Thanks to @aviyn (PR 977, [§1060](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1060-the-info-cards-size-line-is-kept.md))!
+- A right-click on a picture in Compare opens the menu for that picture, not for the open one beside it. Thanks to @Bokehlicious (PR 966, [§1062](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1062-compares-menu-is-the-clicked-frames.md))!
 
 ### Export
 

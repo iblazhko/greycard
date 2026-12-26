@@ -1,4 +1,4 @@
-# Compare's menu is the clicked frame's
+# §1062. Compare's menu is the clicked frame's (2026-12-26)
 
 2026-12-25. The backlog, from a review: a right-click on Compare's
 pinned picture acted on the frame beside it. The view asked for the

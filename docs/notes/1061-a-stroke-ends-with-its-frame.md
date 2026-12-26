@@ -1,4 +1,4 @@
-# A stroke ends with its frame
+# §1061. A stroke ends with its frame (2026-12-26)
 
 2026-12-25. The backlog, from §1012's review: an arrow key pressed in
 the middle of a Heal stroke opened the next frame with the stroke still

@@ -1072,3 +1072,5 @@ in its section; the roadmap and the changelog only point at it.
 - [§1058. A wheel's name closes the number typed](notes/1058-a-wheels-name-closes-the-number-typed.md) (2026-12-26)
 - [§1059. Dependabot reads the SignPath action too (2026-12-25)](notes/1059-dependabot-reads-the-signpath-action.md) (2026-12-26)
 - [§1060. The Info card's size line is kept while empty (2026-12-25)](notes/1060-the-info-cards-size-line-is-kept.md) (2026-12-26)
+- [§1061. A stroke ends with its frame](notes/1061-a-stroke-ends-with-its-frame.md) (2026-12-26)
+- [§1062. Compare's menu is the clicked frame's](notes/1062-compares-menu-is-the-clicked-frames.md) (2026-12-26)
