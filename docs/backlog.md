@@ -173,6 +173,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       and we read it as recorded; other LX3 samples record a normal
       blue, so no rule is known yet; waits on the reporter's word on
       the camera's JPEG and a second file (issue 984)
+- [ ] A preset able to carry the learned denoiser's tier alone, a part
+      of its own under Noise in the save menu, unchecked at first; the
+      blend stays each frame's own (issue 909)
 
 ### Masks, fill, and models
 
@@ -476,7 +479,7 @@ Requests nobody has agreed to yet. A line here is not a promise.
       389, §950)
 - [ ] Compare on Developed at 1:1 from the raw's own develop, where
       every tile shows the camera JPEG today, for checking focus on
-      bursts (issues 643 and 654)
+      bursts (issues 643, 654, and 933)
 - [ ] Hierarchical keywords, the rest (issue 505): parents that only
       organize, left out of exports (Lightroom's ~); aliases written
       with a keyword; a grid of the recently applied; a rename
@@ -1269,6 +1272,10 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] A smooth sky on the steepest part of Highlights' ramp darkens by
       about 0.2 stops toward a dark ridge, over some hundreds of
       pixels (§1043)
+- [ ] A Nikon Z5 II raw whose nearby colors run together as Vibrance
+      goes up, and whose fitted look comes out more saturated than NX
+      Studio by the reporter's word: measure both on that raw (issue
+      941)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -1890,6 +1897,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       size (the scan's unsharp mask); within 6% at other sizes.
 - [ ] Film: on a slow GPU, leaving a photo before its whole print lands
       can leave its tile on the camera's picture until made another way.
+- [ ] Dehaze at +100 turns the sky bright cyan on a second Adreno X1-85,
+      under DX12 as under Vulkan: the same photo under --cpu-ops tells
+      our math from the chip's (issue 951)
+- [ ] The backslash's Original paler than History's Original row on a
+      GFX 100S raw, in 0.14.1 and 0.15.0, with no preset or XMP:
+      reproduce on the reporter's raw (issue 843)
 
 ### Library, sidecars, culling, and search
 
@@ -2279,6 +2292,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The user guide promises a × on a waiting index pass in the jobs
       list; no code was found behind it (read only, not tried in a
       window)
+- [ ] New folder's name check and the making of the folder run on the
+      window's thread and can stall on a slow share: move them to the
+      worker, after the merge (PR 931)
 
 ### Merge: HDR, panorama, and focus stacks
 
