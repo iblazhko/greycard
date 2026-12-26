@@ -1,4 +1,4 @@
-# Per-channel clipping preview and histogram tone dragging
+# §1069. Per-channel clipping preview and histogram tone dragging (2026-12-26)
 
 Part of [discussion 303](https://github.com/jessolmstead/greycard/discussions/303).
 Adds two Develop interactions for setting tone levels by eye: holding

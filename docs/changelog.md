@@ -28,6 +28,7 @@ design note behind it.
 - With Film on, the picture now follows Exposure, Effects, and Film sliders as you drag them at fit.
 - A Radial mask's square handles resize it without turning it, and the round handles turn it. Thanks to @alanqchen (PR 958, [§1057](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1057-gradient-handles-that-resize-or-turn.md))!
 - Camera Match no longer mixes Fujifilm frames shot at different white balance shifts, except on bodies whose raw already carries it. Thanks to @farewell-ladmin (PR 959, [§1063](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1063-fujifilm-white-balance-shift-is-of-the-look.md))!
+- Hold Alt while dragging a tone slider or Dehaze to see what clips, per channel, or drag the RGB histogram to adjust tones. Thanks to @alanqchen (PR 960, [§1069](https://github.com/jessolmstead/greycard/blob/master/docs/notes/1069-what-clips-shown-in-the-pictures-place.md))!
 
 ### Library
 

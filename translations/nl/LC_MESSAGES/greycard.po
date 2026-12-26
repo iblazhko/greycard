@@ -52,6 +52,14 @@ msgid "preparing..."
 msgstr "voorbereiden..."
 
 #: crates/greycard-slint/ui/app.slint
+msgid "developing..."
+msgstr "ontwikkelen..."
+
+#: crates/greycard-slint/ui/app.slint
+msgid "decoding..."
+msgstr "decoderen..."
+
+#: crates/greycard-slint/ui/app.slint
 msgid "Proof: {}"
 msgstr "Proef: {}"
 
@@ -4625,10 +4633,11 @@ msgstr "Ontwikkeld"
 msgid "Pin this frame on the left"
 msgstr "Deze foto links vastmaken"
 
-#. The word over the stand-in picture while the frame develops
+# draft
+#. A picture's badge and tip: making the picture from the edit failed
 #: crates/greycard-slint/ui/panel/viewport.slint
-msgid "camera preview"
-msgstr "cameravoorvertoning"
+msgid "Could not render the edit"
+msgstr "De bewerking kon niet worden gerenderd"
 
 #: crates/greycard-slint/ui/panel/viewport.slint
 msgid "Soft proof on (S turns it off)"
@@ -4738,12 +4747,6 @@ msgstr "Toont de bewerking"
 #: crates/greycard-slint/ui/widgets/thumb-chrome.slint
 msgid "Showing the camera preview"
 msgstr "Toont de cameravoorvertoning"
-
-# draft
-#. A thumbnail's tip and badge: making the picture from the edit failed
-#: crates/greycard-slint/ui/widgets/thumb-chrome.slint
-msgid "Could not render the edit"
-msgstr "De bewerking kon niet worden gerenderd"
 
 # draft
 #. A thumbnail's tip and badge: the picture from the edit is on its way
@@ -5725,6 +5728,13 @@ msgstr "Passend of 1:1"
 msgid "Fit or 3:1"
 msgstr "Passend of 3:1"
 
+# draft
+#: crates/greycard-ui/src/keys.rs
+#, fuzzy
+#| msgid "In Compare, open the pinned frame or the one beside it"
+msgid "In Compare, fit or zoom the open frame alone"
+msgstr "In Vergelijken de vastgemaakte foto of die ernaast openen"
+
 #: crates/greycard-ui/src/keys.rs
 msgid "A mat of the canvas around the picture at Fit, or none"
 msgstr "Een rand van de achtergrond rond het beeld bij Passend, of geen"
@@ -5952,6 +5962,11 @@ msgstr ""
 "een pijl voor meer, Ctrl op de schuifregelaar voor minder, en Shift bij "
 "slepen voor fijner"
 
+#. Keys sheet: Alt held on a tone slider, Dehaze, or the histogram
+#: crates/greycard-ui/src/keys.rs
+msgid "On a tone slider, Dehaze, or the histogram, show what clips"
+msgstr ""
+
 #: crates/greycard-ui/src/keys.rs
 msgid "The previous or the next slider"
 msgstr "De vorige of de volgende schuifregelaar"
@@ -6008,6 +6023,11 @@ msgstr "{} of {}"
 #: crates/greycard-ui/src/keys.rs
 msgid "click"
 msgstr "klik"
+
+#. A drag's word, after its chord: "Alt+drag".
+#: crates/greycard-ui/src/keys.rs
+msgid "drag"
+msgstr ""
 
 # draft
 #. The mouse wheel's word, after its chord: "Alt+wheel".
@@ -7485,12 +7505,6 @@ msgstr "mislukt: {message}"
 msgid "With the camera's JPEG, {}"
 msgstr "Met de JPEG van de camera, {}"
 
-#: crates/greycard-ui/src/panel/browser.rs crates/greycard-ui/src/panel/cull.rs
-#: crates/greycard-ui/src/panel/deliver.rs crates/greycard-ui/src/panel/edit.rs
-#: crates/greycard-ui/src/panel/history.rs
-msgid "developing..."
-msgstr "ontwikkelen..."
-
 #: crates/greycard-ui/src/panel/browser.rs
 msgid "Read-only: made with a newer greycard"
 msgstr "Alleen-lezen: gemaakt met een nieuwere greycard"
@@ -7525,10 +7539,6 @@ msgstr "de sidecar van {} lezen..."
 #: crates/greycard-ui/src/panel/browser/open.rs
 msgid ": nothing to develop, and no change is kept"
 msgstr ": niets te ontwikkelen, en er wordt geen wijziging bewaard"
-
-#: crates/greycard-ui/src/panel/browser/open.rs
-msgid "decoding..."
-msgstr "decoderen..."
 
 #: crates/greycard-ui/src/panel/bursts.rs
 #: crates/greycard-ui/src/panel/stacks.rs
@@ -8059,46 +8069,28 @@ msgstr "automatische witbalans"
 msgid "Flash fired"
 msgstr "Flitser"
 
-# draft
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{name} pinned on the left"
-msgstr "{name} links vastgemaakt"
-
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "{said}; {status}"
 msgstr "{said}; {status}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{version}, {what}"
-msgstr "{version}, {what}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling, {n} up"
-msgstr "schiften, {n} in beeld"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "culling"
-msgstr "schiften"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: nothing to show; {why}"
+#, fuzzy
+#| msgid "{mode}: nothing to show; {why}"
+msgid "nothing to show; {why}"
 msgstr "{mode}: niets te tonen; {why}"
 
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: no camera preview ({why}); Enter develops"
-msgstr "{mode}: geen cameravoorvertoning ({why}); Enter ontwikkelt"
+#, fuzzy
+#| msgid "camera preview"
+msgid "no camera preview ({why})"
+msgstr "cameravoorvertoning"
 
+#. On the photo in Loupe and Compare, until its picture is read
 #: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: decoding the camera JPEG..."
-msgstr "{mode}: de camera-JPEG decoderen..."
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops; {note}"
-msgstr "{mode}: {what}, {at}; Enter ontwikkelt; {note}"
-
-#: crates/greycard-ui/src/panel/cull.rs
-msgid "{mode}: {what}, {at}; Enter develops"
-msgstr "{mode}: {what}, {at}; Enter ontwikkelt"
+#, fuzzy
+#| msgid "decoding..."
+msgid "Decoding..."
+msgstr "decoderen..."
 
 #: crates/greycard-ui/src/panel/cull.rs
 msgid "a rejects folder in each of the {n} folder they are in"
@@ -8514,6 +8506,13 @@ msgstr "de lensprofielen konden niet worden opgehaald: {message}"
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid "{name} is there already: nothing exported"
 msgstr "{name} bestaat al: niets geëxporteerd"
+
+# draft
+#: crates/greycard-ui/src/panel/deliver.rs
+#, fuzzy
+#| msgid "Could not render the edit"
+msgid "{name}: could not render the edit"
+msgstr "De bewerking kon niet worden gerenderd"
 
 #: crates/greycard-ui/src/panel/deliver.rs
 msgid " ({note})"
@@ -11898,6 +11897,10 @@ msgid "nothing to go forward to"
 msgstr "niets om vooruit naar te gaan"
 
 #: crates/greycard-ui/src/placeholder.rs
+msgid "camera preview"
+msgstr "cameravoorvertoning"
+
+#: crates/greycard-ui/src/placeholder.rs
 msgid "{word}: {what}, {at}; developing..."
 msgstr "{word}: {what}, {at}; ontwikkelen..."
 
@@ -11924,6 +11927,50 @@ msgstr "een kleine cameravoorvertoning, {w} × {h}"
 #: crates/greycard-ui/src/placeholder.rs
 msgid "the camera JPEG, {w} × {h}"
 msgstr "de camera-JPEG, {w} × {h}"
+
+# draft
+#. On the photo: a kept picture of the frame's edit
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Make previews"
+msgid "Edit preview"
+msgstr "Voorvertoningen maken"
+
+# draft
+#. On the photo: greycard's own kept copy
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "Local previews"
+msgid "Local preview"
+msgstr "Lokale voorvertoningen"
+
+# draft
+#. On the photo: the camera's JPEG file, not the raw's preview
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "JPEG beside the raw"
+msgstr "JPEG naast een raw"
+
+# draft
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "JPEG beside a raw"
+msgid "Small JPEG beside the raw"
+msgstr "JPEG naast een raw"
+
+#. On the photo: the JPEG inside the raw
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Camera preview"
+msgstr "cameravoorvertoning"
+
+#: crates/greycard-ui/src/placeholder.rs
+#, fuzzy
+#| msgid "camera preview"
+msgid "Small camera preview"
+msgstr "cameravoorvertoning"
 
 #. Culling status: the zoom when the picture is fitted to the window
 #: crates/greycard-ui/src/placeholder.rs
@@ -12463,8 +12510,15 @@ msgstr[0] "{n} foto is verplaatst of weg; {not_applied}"
 msgstr[1] "{n} foto's zijn verplaatst of weg; {not_applied}"
 
 #: crates/greycard-ui/src/rows.rs
-msgid "{} dropped: the sidecars did not come in"
-msgstr "{} vervallen: de sidecars kwamen niet binnen"
+msgid "gave up on {}: the sidecars took too long to read"
+msgstr ""
+
+# draft
+#: crates/greycard-ui/src/rows.rs
+#, fuzzy
+#| msgid "{name} could not be read; see the log"
+msgid "{name}: could not read its sidecar"
+msgstr "{name} kon niet worden gelezen; zie de log"
 
 #: crates/greycard-ui/src/rows.rs
 msgid ": left out"
@@ -12805,6 +12859,34 @@ msgstr "Controleren..."
 #: crates/greycard-ui/src/update.rs
 msgid "the release page is open in the browser: {url}"
 msgstr "de releasepagina is geopend in de browser: {url}"
+
+# draft
+#~ msgid "{name} pinned on the left"
+#~ msgstr "{name} links vastgemaakt"
+
+#~ msgid "{version}, {what}"
+#~ msgstr "{version}, {what}"
+
+#~ msgid "culling, {n} up"
+#~ msgstr "schiften, {n} in beeld"
+
+#~ msgid "culling"
+#~ msgstr "schiften"
+
+#~ msgid "{mode}: no camera preview ({why}); Enter develops"
+#~ msgstr "{mode}: geen cameravoorvertoning ({why}); Enter ontwikkelt"
+
+#~ msgid "{mode}: decoding the camera JPEG..."
+#~ msgstr "{mode}: de camera-JPEG decoderen..."
+
+#~ msgid "{mode}: {what}, {at}; Enter develops; {note}"
+#~ msgstr "{mode}: {what}, {at}; Enter ontwikkelt; {note}"
+
+#~ msgid "{mode}: {what}, {at}; Enter develops"
+#~ msgstr "{mode}: {what}, {at}; Enter ontwikkelt"
+
+#~ msgid "{} dropped: the sidecars did not come in"
+#~ msgstr "{} vervallen: de sidecars kwamen niet binnen"
 
 #, fuzzy
 #~| msgid ""

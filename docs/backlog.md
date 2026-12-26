@@ -1136,9 +1136,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The grading wheels' harmony drawn on the vectorscope, as
       darktable's color harmonizer shows its guides there
       (discussion 769, 2026-12-20)
-- [ ] Holding Alt (Option on a Mac) while dragging Whites, Blacks,
-      Highlights, or Shadows shows only the clipped areas over a grey
-      picture (discussion 859)
 - [ ] Shift and a left drag on the picture zooms about the point
       pressed, right in and left out, with no tool in hand (issue 874)
 - [ ] The Shift drag zoom, taken up in the middle of a pan: Shift

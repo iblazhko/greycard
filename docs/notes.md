@@ -1080,3 +1080,4 @@ in its section; the roadmap and the changelog only point at it.
 - [§1066. A frame drag ends with its cell](notes/1066-a-frame-drag-ends-with-its-cell.md) (2026-12-26)
 - [§1067. Forget missing frames, from Settings](notes/1067-forget-missing-frames-from-settings.md) (2026-12-26)
 - [§1068. Developing indicator, warning badges, and Compare zoom controls](notes/1068-library-says-developing.md) (2026-12-26)
+- [§1069. Per-channel clipping preview and histogram tone dragging](notes/1069-what-clips-shown-in-the-pictures-place.md) (2026-12-26)
