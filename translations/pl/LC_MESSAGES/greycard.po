@@ -881,6 +881,12 @@ msgstr "Brak pasujących aplikacji."
 msgid "No matching archives."
 msgstr "Brak pasujących archiwów."
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Open folder"
+msgid "New folder"
+msgstr "Otwórz folder"
+
 # draft
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
@@ -2541,6 +2547,13 @@ msgstr "Z podfolderami"
 msgid "Make local previews..."
 msgstr "Utwórz lokalne podglądy..."
 
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+#, fuzzy
+#| msgid "Open folder..."
+msgid "New folder..."
+msgstr "Otwórz folder..."
+
 # draft
 #. Frame menu: pin a readout at the point right-clicked
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -3193,6 +3206,24 @@ msgid "Mask"
 msgstr "Maska"
 
 #: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Brush"
+msgid "Quick Brush"
+msgstr "Pędzel"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (-)"
+msgstr "Półcienie"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (+)"
+msgstr "Półcienie"
+
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
 msgstr "MASKA"
 
@@ -3427,6 +3458,14 @@ msgstr "Całe ubranie"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Depth"
 msgstr "Głębia"
+
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "Wszystkie zdjęcia"
 
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
@@ -13110,6 +13149,34 @@ msgid ""
 "it"
 msgstr ""
 "nic bezpośrednio w {name}: włącz Z podfolderami, aby zobaczyć zdjęcia głębiej"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "{name} is there already"
+msgid "\"{name}\" is there already."
+msgstr "{name} już istnieje"
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "the rejects folder cannot be read: {e}"
+msgid "The folder was not made: {e}"
+msgstr "nie można odczytać folderu odrzuconych: {e}"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/update.rs

@@ -364,6 +364,7 @@ guided filter; it is a setting, not a stored refined raster.
 | `luminance` | `low`, `high`, `low_feather`, `high_feather`, in Oklab lightness. |
 | `color` | Oklab `hue`, `width`, and `hue_feather` in degrees, plus `chroma` and `chroma_feather`. |
 | `depth` | `near`, `far`, `near_feather`, `far_feather`; depth is relative to the frame, from near `0` to far `1`. |
+| `fill_frame` | No additional fields; the whole frame, edge to edge. |
 
 Points and radii are pairs of numbers in units of the developed
 picture's width, in both directions. A `pick` has `pos` and a
@@ -506,9 +507,16 @@ These rows include optional fields accepted by the reader, even where
 the writer leaves them out. Frame-only geometry, retouch, learned
 denoising, and frame metadata are not preset controls.
 
+A quick-brush association may be carried with a mask.
+`masking_brush.id` identifies the brush, and an id the reader does not
+know is kept as it is; `radius`, `feather`, `opacity`, and `op` hold its
+next-stroke settings. They do not change strokes already recorded in
+the mask, or the picture.
+
 | Object | Fields |
 |---|---|
-| `adjustments[]` | `enabled`, `id`, `look`, `mask`, `name`, `opacity` |
+| `adjustments[]` | `enabled`, `id`, `look`, `mask`, `masking_brush`, `name`, `opacity` |
+| `adjustments[].masking_brush` | `feather`, `id`, `opacity`, `op`, `radius` |
 | `adjustments[].look` | `color`, `curves`, `detail`, `grading`, `grain`, `light`, `mixer`, `tint`, `white_balance` |
 | `adjustments[].look.color` | `enabled`, `saturation`, `vibrance` |
 | `adjustments[].look.curves` | `blue`, `blue_yellow`, `enabled`, `green`, `parametric`, `red`, `red_green`, `rgb` |
@@ -533,6 +541,7 @@ denoising, and frame metadata are not preset controls.
 | `adjustments[].mask.components[].shape{brush}` | `kind`, `strokes` |
 | `adjustments[].mask.components[].shape{brush}.strokes[]` | `feather`, `flow`, `op`, `points`, `radius` |
 | `adjustments[].mask.components[].shape{color}` | `chroma`, `chroma_feather`, `hue`, `hue_feather`, `kind`, `width` |
+| `adjustments[].mask.components[].shape{fill_frame}` | `kind` |
 | `adjustments[].mask.components[].shape{depth}` | `far`, `far_feather`, `kind`, `near`, `near_feather` |
 | `adjustments[].mask.components[].shape{landscape}` | `group`, `kind` |
 | `adjustments[].mask.components[].shape{linear}` | `curvature`, `from`, `kind`, `to` |

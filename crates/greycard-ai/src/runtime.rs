@@ -53,13 +53,19 @@ mod dylib;
 mod gate;
 pub(crate) mod on_card;
 pub(crate) mod record;
+#[cfg(all(webgpu_ep, target_os = "linux"))]
+mod vram;
+/// The one platform whose shipped library lets us say where a model's
+/// weights go (`crates/ort-dylib`).
+#[cfg(all(webgpu_ep, target_os = "linux"))]
+mod weights;
 
 #[cfg(test)]
 pub(crate) use on_card::flag_lock;
 pub use on_card::{
     HELD, Held, OnCard, denoisers_off_card, denoisers_off_card_known, denoisers_off_here,
     forget_off_card, let_denoisers_back_on, off_card_path, on_card_now, put_off_card,
-    read_denoisers_off_card, runs_held, set_build_label,
+    read_denoisers_off_card, runs_held, says_device_lost, set_build_label,
 };
 #[cfg(any(test, feature = "testing"))]
 pub use on_card::{
@@ -607,6 +613,37 @@ pub fn webgpu_free_memory() -> Option<(u64, &'static str)> {
     }
 }
 
+/// What is known of the WebGPU adapter's memory now, in words for the
+/// log: the free figure and what it is from, and on Linux the kernel's
+/// own figures where it keeps them, among them the system memory in the
+/// card's use and how much of the card the processor can write to.
+/// Under RADV the kernel's are all there are, wgpu leaving its budget
+/// out: they are said here, and never given for the free figure, which
+/// the checks before a run read. None until the adapter has been asked
+/// for by something else.
+pub(crate) fn webgpu_memory_said() -> Option<String> {
+    #[cfg(webgpu_ep)]
+    {
+        let a = ADAPTER.get()?.as_ref()?;
+        let free = match webgpu_free_memory() {
+            Some((free, from)) => {
+                format!(
+                    "{:.2} GiB free, from {from}",
+                    free as f64 / (1u64 << 30) as f64
+                )
+            }
+            None => "free memory not known".to_string(),
+        };
+        #[cfg(target_os = "linux")]
+        if let Some(reading) = a.card.as_ref().and_then(vram::Card::read) {
+            return Some(format!("{}: {free}; {}", a.name, reading.said()));
+        }
+        return Some(format!("{}: {free}", a.name));
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
 /// The most of the card's own memory the backend has offered this
 /// process so far: the largest budget [`webgpu_free_memory`] has read,
 /// this process's own use counted in (Vulkan's heap budget, DXGI's
@@ -709,6 +746,10 @@ struct Adapter {
     /// The bytes of its own memory, and what said so
     /// ([`webgpu_memory_read`]).
     memory: Option<(u64, &'static str)>,
+    /// The card in the kernel's list, for what it counts of its memory
+    /// ([`kernel_count`]).
+    #[cfg(target_os = "linux")]
+    card: Option<vram::Card>,
 }
 
 /// Which of a Vulkan device's heaps, each its size and whether it is
@@ -967,6 +1008,8 @@ fn webgpu_adapter() -> Option<&'static Adapter> {
                 device_type: info.device_type,
                 shader_f16: adapter.features().contains(wgpu::Features::SHADER_F16),
                 memory: adapter_memory(&adapter),
+                #[cfg(target_os = "linux")]
+                card: vram::Card::find(&info.device_pci_bus_id, (info.vendor, info.device)),
                 adapter,
             })
         })
@@ -1319,6 +1362,8 @@ pub(crate) fn init() -> std::result::Result<(), &'static Unavailable> {
                         path.display(),
                         started.elapsed().as_secs_f64() * 1000.0
                     );
+                    #[cfg(all(webgpu_ep, target_os = "linux"))]
+                    weights::find(path);
                     Ok(())
                 }
                 Err(e) => {
@@ -1613,7 +1658,8 @@ pub(crate) fn open_raced(
             timed,
             &mut |s: &mut Session| warm(s, provider),
         );
-        if let (Some(r), Some(adapter)) = (remember, &adapter) {
+        let blamed = !matches!(&outcome, Err(e) if on_card::lost_ahead(&e.to_string()));
+        if let (Some(r), Some(adapter), true) = (remember, &adapter, blamed) {
             let entries = entries.get_or_insert_with(|| record::read(r.store_root));
             let recorded = match &outcome {
                 Ok(_) => record::Outcome::Worked,
@@ -2068,7 +2114,12 @@ fn try_open(
     // Built and warmed in its turn on the device: a failure drops the
     // session in it too.
     let session = Gated::open(provider, || {
-        let mut session = build_session(path, level, provider, fixed, &weights)?;
+        let build = || build_session(path, level, provider, fixed, &weights);
+        let mut session = if provider == Provider::WebGpu {
+            build_on_webgpu(path, build)?
+        } else {
+            build()?
+        };
         drop(weights);
         if !skip_warm {
             warm(&mut session)?;
@@ -2081,6 +2132,55 @@ fn try_open(
         Ok::<_, ort::Error>(session)
     })?;
     Ok((session, run))
+}
+
+/// `build`'s session on WebGPU of the model at `path`, its weights put
+/// where they run best ([`weights`]), and the card's memory before it in
+/// the log. In the device's turn, which the caller holds.
+fn build_on_webgpu<T>(path: &Path, build: impl FnOnce() -> T) -> T {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    if let Some(said) = webgpu_memory_said() {
+        log::info!("loading {name} on WebGPU; {said}");
+    }
+    #[cfg(all(webgpu_ep, target_os = "linux"))]
+    {
+        let Some(asks) = weights::asks(path) else {
+            return build();
+        };
+        let to = weights::decide(kernel_count(), asks);
+        let (built, told) = weights::with(to, build);
+        log::info!("{name}: {to}");
+        if !told && matches!(to, weights::Weights::OnCard { .. }) {
+            log::warn!("{name}: ONNX Runtime was not told so; its weights went where it puts them");
+        }
+        return built;
+    }
+    #[allow(unreachable_code)]
+    build()
+}
+
+/// What the kernel counts of the WebGPU adapter's memory, for where a
+/// model's weights go: none where the adapter is not a card of its own,
+/// and none within where the kernel does not count it.
+#[cfg(all(webgpu_ep, target_os = "linux"))]
+fn kernel_count() -> Option<Option<vram::Reading>> {
+    let (kind, card) = (
+        webgpu_adapter_kind(),
+        webgpu_adapter().and_then(|a| a.card.clone()),
+    );
+    #[cfg(test)]
+    let (kind, card) = CARD_BY_TEST
+        .with(|c| c.borrow().clone())
+        .unwrap_or((kind, card));
+    (kind == Some(AdapterKind::Card)).then(|| card.and_then(|c| c.read()))
+}
+
+#[cfg(all(test, webgpu_ep, target_os = "linux"))]
+thread_local! {
+    /// The adapter's kind and its card in the kernel's list, as a test
+    /// on this thread has them.
+    static CARD_BY_TEST: std::cell::RefCell<Option<(Option<AdapterKind>, Option<vram::Card>)>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// A session on `provider`, `weights` handed to ONNX Runtime in memory
@@ -2303,6 +2403,42 @@ mod tests {
         assert_eq!(first.is_some(), second.is_some());
         if webgpu_unified() == Some(true) {
             assert!(first.is_none());
+        }
+    }
+
+    /// The kernel's count, for each of the machine's cards it keeps one
+    /// for: the card found is the adapter's own, and the figures hold
+    /// together. A machine with none (CI, lavapipe) has nothing to ask.
+    /// The adapters are only listed and the card's node opened, as a
+    /// device on it would: no device is made on any.
+    #[cfg(all(webgpu_ep, target_os = "linux"))]
+    #[test]
+    fn the_kernels_count_is_within_the_cards() {
+        use pollster::FutureExt as _;
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::VULKAN,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
+        for adapter in instance
+            .enumerate_adapters(wgpu::Backends::VULKAN)
+            .block_on()
+        {
+            let info = adapter.get_info();
+            let id = (info.vendor, info.device);
+            let card = vram::Card::find(&info.device_pci_bus_id, id);
+            let node = card.as_ref().and_then(vram::Card::render_node);
+            let _open = node.and_then(|n| std::fs::File::open(n).ok());
+            let reading = card.as_ref().and_then(vram::Card::read);
+            eprintln!("{}: {card:?}, {reading:?}", info.name);
+            let Some(reading) = reading else { continue };
+            assert!(reading.used <= reading.total);
+            assert!(reading.own.is_none_or(|own| own <= reading.total));
+        }
+        // And the adapter the models run on has its own.
+        if let Some(a) = webgpu_adapter() {
+            let info = a.adapter.get_info();
+            let id = (info.vendor, info.device);
+            assert_eq!(a.card, vram::Card::find(&info.device_pci_bus_id, id));
         }
     }
 
@@ -2649,6 +2785,9 @@ mod tests {
             absent_in_test(why);
             return;
         }
+        // As every session on WebGPU is made, run, and dropped: another
+        // test's in ONNX Runtime at once corrupts the heap.
+        let _turn = gate::turn(Provider::WebGpu);
         let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/external");
         let unoffered = fixtures.join("unoffered").join("add.onnx");
         let named = fixtures.join("named").join("add.onnx");

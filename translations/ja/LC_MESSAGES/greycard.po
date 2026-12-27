@@ -876,6 +876,12 @@ msgstr "一致するアプリはありません。"
 msgid "No matching archives."
 msgstr "一致するアーカイブはありません。"
 
+#: crates/greycard-slint/ui/app.slint
+#, fuzzy
+#| msgid "Open folder"
+msgid "New folder"
+msgstr "フォルダーを開く"
+
 # draft
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
@@ -2520,6 +2526,13 @@ msgstr "サブフォルダーを含む"
 msgid "Make local previews..."
 msgstr "ローカルのプレビューを作成..."
 
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+#, fuzzy
+#| msgid "Open folder..."
+msgid "New folder..."
+msgstr "フォルダーを開く..."
+
 # draft
 #. Frame menu: pin a readout at the point right-clicked
 #: crates/greycard-slint/ui/panel/frame-menu.slint
@@ -3140,6 +3153,24 @@ msgid "Mask"
 msgstr "マスク"
 
 #: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Brush"
+msgid "Quick Brush"
+msgstr "ブラシ"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (-)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "Midtones"
+msgid "Midtones (+)"
+msgstr "中間調"
+
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
 msgstr "マスク"
 
@@ -3374,6 +3405,14 @@ msgstr "衣服全体"
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Depth"
 msgstr "奥行き"
+
+# draft
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+#, fuzzy
+#| msgid "All frames"
+msgid "Fill frame"
+msgstr "すべての写真"
 
 #: crates/greycard-slint/ui/panel/match-sheet.slint
 msgid "Fit this camera's look"
@@ -12415,6 +12454,34 @@ msgid ""
 msgstr ""
 "{name}の直下には何もありません：下にある写真を表示するには「サブフォルダーを"
 "含む」をオンにしてください"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "{name} is there already"
+msgid "\"{name}\" is there already."
+msgstr "{name}は既にあります"
+
+#: crates/greycard-ui/src/tree/make.rs
+#, fuzzy
+#| msgid "the rejects folder cannot be read: {e}"
+msgid "The folder was not made: {e}"
+msgstr "除外フォルダーを読み取れません：{e}"
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
+msgstr ""
 
 # draft
 #: crates/greycard-ui/src/update.rs

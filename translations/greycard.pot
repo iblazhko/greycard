@@ -803,6 +803,10 @@ msgstr ""
 msgid "No matching archives."
 msgstr ""
 
+#: crates/greycard-slint/ui/app.slint
+msgid "New folder"
+msgstr ""
+
 #. Readout menu: show only the luminance line, or all four again
 #: crates/greycard-slint/ui/app.slint
 msgid "Show L only"
@@ -2348,6 +2352,11 @@ msgstr ""
 msgid "Make local previews..."
 msgstr ""
 
+#. A folder's menu in the FOLDERS tree: make a folder inside it
+#: crates/greycard-slint/ui/panel/folders.slint
+msgid "New folder..."
+msgstr ""
+
 #. Frame menu: pin a readout at the point right-clicked
 #: crates/greycard-slint/ui/panel/frame-menu.slint
 msgid "Add RGB readout"
@@ -2942,6 +2951,18 @@ msgid "Mask"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
+msgid "Quick Brush"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Midtones (-)"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Midtones (+)"
+msgstr ""
+
+#: crates/greycard-slint/ui/panel/mask.slint
 msgid "MASK"
 msgstr ""
 
@@ -3167,6 +3188,11 @@ msgstr ""
 
 #: crates/greycard-slint/ui/panel/mask.slint
 msgid "Depth"
+msgstr ""
+
+#. Add a shape: a mask over all of the picture
+#: crates/greycard-slint/ui/panel/mask.slint
+msgid "Fill frame"
 msgstr ""
 
 #: crates/greycard-slint/ui/panel/match-sheet.slint
@@ -11586,6 +11612,30 @@ msgstr ""
 msgid ""
 "nothing directly in {name}: turn on With subfolders to see the frames under "
 "it"
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "That name cannot be used for a folder."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a slash."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "A folder's name cannot have a colon."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "\"{name}\" is there already."
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "The folder was not made: {e}"
+msgstr ""
+
+#: crates/greycard-ui/src/tree/make.rs
+msgid "{} made"
 msgstr ""
 
 #: crates/greycard-ui/src/update.rs

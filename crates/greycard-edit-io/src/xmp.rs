@@ -2706,27 +2706,20 @@ pub fn shares_short_xmp(entry: &Path) -> bool {
 /// a raw (`crate::ours::marked_beside`), the raw's own work, even named
 /// as the camera's JPEG is. Names only, so the folder is read and
 /// nothing in it is stat'ed but a picture of the stem beside a raw,
-/// whose packet is read for the mark where it was written apart: one pass, one folded stem an entry, and the rule
-/// asked of the stem's few names.
+/// whose packet is read for the mark where it was written apart; and the
+/// folder is not read either where a pass has its listing in place
+/// (`greycard_core::kept::Names`).
 fn stem_sharers(frame: &Path) -> Option<Vec<PathBuf>> {
     let raw = greycard_core::decode::is_raw_path(frame);
-    let (Some(dir), Some(stem), Some(name)) =
-        (frame.parent(), frame.file_stem(), frame.file_name())
-    else {
+    let (Some(dir), Some(name)) = (frame.parent(), frame.file_name()) else {
         return Some(Vec::new());
     };
-    let stem = stem.to_string_lossy().to_lowercase();
     // The stem's pictures, the frame's own name among them.
-    let mut same: Vec<PathBuf> = greycard_core::kept::names_in(dir)
+    let mut same: Vec<PathBuf> = greycard_core::kept::same_stem_in(dir, name)
         .into_iter()
         .flatten()
         .map(PathBuf::from)
-        .filter(|entry| {
-            (entry.as_os_str() == name || shares_short_xmp(entry))
-                && entry
-                    .file_stem()
-                    .is_some_and(|s| s.to_string_lossy().to_lowercase() == stem)
-        })
+        .filter(|entry| entry.as_os_str() == name || shares_short_xmp(entry))
         .collect();
     if raw && !greycard_core::decode::owns_short_names(frame, &same) {
         return None;

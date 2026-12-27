@@ -437,6 +437,18 @@ pub struct Ai {
     /// A fill's model ran since the card was last given back
     /// ([`give_back_card`]).
     fills_ran: bool,
+    /// The learned denoiser held was loaded by a run ahead, and the open
+    /// frame has not asked for it since ([`Ai::ahead_begins`]).
+    denoiser_ahead: bool,
+    /// A run ahead is under way: nothing is let go to make room for it
+    /// ([`Ai::ahead_begins`]).
+    takes_nothing: bool,
+    /// What the learned denoiser's load gives, as a test has it.
+    #[cfg(any(test, feature = "testing"))]
+    pub denoiser_by_test: Option<DenoiserByTest>,
+    /// The tiling of a test's denoiser, known before its load.
+    #[cfg(any(test, feature = "testing"))]
+    pub tiling_by_test: Option<greycard_ai::denoise::Tiling>,
     /// A fill was refused for the card's memory since the shorts were
     /// cleared ([`Ai::take_fill_short`]).
     fill_short: bool,
@@ -529,6 +541,10 @@ pub struct Made {
     /// picture: asked about, or not on it.
     pub part: Option<Unresolved>,
 }
+
+/// What a test has the learned denoiser's load give ([`Ai::denoiser`]).
+#[cfg(any(test, feature = "testing"))]
+pub type DenoiserByTest = Arc<dyn Fn() -> greycard_ai::Denoiser + Send + Sync>;
 
 impl Ai {
     // Not `Default`: it reads the model store, which a default should
@@ -656,6 +672,12 @@ impl Ai {
             unet_by_test: None,
             short: None,
             fills_ran: false,
+            denoiser_ahead: false,
+            takes_nothing: false,
+            #[cfg(any(test, feature = "testing"))]
+            denoiser_by_test: None,
+            #[cfg(any(test, feature = "testing"))]
+            tiling_by_test: None,
             fill_short: false,
             mask_short: false,
             card_release: None,

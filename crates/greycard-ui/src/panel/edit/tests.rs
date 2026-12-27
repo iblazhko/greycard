@@ -3013,6 +3013,47 @@ fn a_device_not_trusted_with_the_reduce_is_sent_none() {
     }
 }
 
+/// Every develop along a held slider's drag is sent as one, reduced or
+/// in full, so the worker makes it in short submissions the handle is
+/// drawn between: the first, and the one the last's answer sends. The
+/// release's is not, nor is a develop with no slider held.
+#[test]
+fn a_drag_s_develops_are_sent_as_a_held_slider_s() {
+    for (id, by) in [
+        ("SharpenSection::iterations-slider", None),
+        (CLARITY, Some(2)),
+    ] {
+        let (app, state, worker, _) = held_setup(1);
+        let slot = || worker.slot_by_test().map(|(kind, at, _)| (kind, at));
+        // The open taken, or a develop would fold into it; from then on
+        // what is sent stays in the slot.
+        let began = std::time::Instant::now();
+        while slot().is_some() {
+            assert!(began.elapsed().as_secs() < 60, "the open is taken");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(worker.stop(), "what is sent stays in the slot");
+        let drag = Held::press(app, &state, id);
+        drag.press_answered();
+        showing(&state, 0.378, true);
+        drag.to(30.0);
+        let first = drag.generation();
+        assert_eq!(slot(), Some(("held", first)), "{id}");
+        assert_eq!(reduced_by(&state), by, "{id}");
+        drag.to(50.0);
+        answer(&drag.app, first, false);
+        assert_eq!(slot(), Some(("held", first + 1)), "{id}: the one waiting");
+        drag.to(70.0);
+        drag.release(70.0);
+        assert_eq!(slot(), Some(("develop", first + 2)), "{id}: let go");
+        answer(&drag.app, first + 2, false);
+        drag.app.set_detail_clarity(0.9);
+        drag.app.invoke_develop_changed();
+        wait(DEBOUNCE_MS + 50);
+        assert_eq!(slot(), Some(("develop", first + 3)), "{id}: none held");
+    }
+}
+
 /// The release of a drag drawn reduced sends the develop in full: with
 /// a move waiting, with none, with its last develop still in flight, and
 /// after one that failed. And one landing after it was sent changes

@@ -91,6 +91,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Whether a white balance shift changes a black and white camera
       JPEG enough for a look of its own; today a shifted one gets its
       own group (PR 959)
+- [ ] Light's Auto on a TIFF, JPEG, PNG, or JPEG XL, greyed today on
+      anything but a raw; its aim would need tuning for a picture
+      already rendered (issue 421)
 
 ### Raw development: cameras, lenses, and image quality
 
@@ -844,14 +847,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       is not to take it on (issue 927, 2026-12-24)
 - [ ] A Vulkan pipeline cache kept on disk, for drivers that keep none
       of their own (research, 2026-12-22)
-- [ ] The next frames prepared ahead when their edits use the learned
-      denoiser and its result is in the disk cache: today every such
-      frame is skipped. On a miss the model is not run, and the decode
-      is kept (issue 970)
-- [ ] The learned denoiser run ahead for the next frame while the open
-      one is looked at, on a miss: on a 4 GB card a 24 MP frame's first
-      open takes about 30 s (512 tiles), and a second Discord report of
-      slow steps through a batch was this (0.14.1, GTX 1650 SUPER)
 
 ### Platforms, packaging, and code health
 
@@ -1495,6 +1490,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       file: one reporter file's size, camera, and header tags would
       settle whether the count or a cut copy was the cause (pixls,
       2026-12-25)
+- [ ] The Nikon Z9's white level: rawler has 15520, Adobe 15892 (0.04
+      stops); a blown Z9 frame's highest sample settles it, and the fix
+      goes upstream (issue 148)
 
 ### Masks, fill, and models
 
@@ -1574,9 +1572,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       from another app that leaves the hash as it was (the same
       length, a change past the hashed head) finds the old masks,
       as the edit's pictures did before 0.14.0
-- [ ] A part's "pick a person" ask surviving into a new mask: making
-      a mask clears the tool in hand but not the ask (found reviewing
-      issue 363)
 - [ ] "Needs a GPU with WebGPU" said where the cause is the AI runtime:
       `on_webgpu` asks only whether the runtime offers WebGPU, so a
       processor without AVX2 or a runtime not yet loaded blames the
@@ -1605,8 +1600,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       the rest
 - [ ] The log says which part of a kept fill's key differed when the
       fill is made again (fill report, 2026-12-22)
-- [ ] A panic in a retouched picture's masks leaves the wrong cache slot
-      in use for the next ask (read 2026-12-22, not reproduced)
 - [ ] A mask that fails for a tile is noted under the edit it was asked
       for, not the one read, so the newer edit's tile stays behind with
       no mark (read 2026-12-22, not reproduced)
@@ -1729,18 +1722,29 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       empty, makes a Subtract first shape at the next press; a Sky's
       Pick with the Sky itself undone makes a new Sky without that pick
       (a review of PR 961; the same on master)
-- [ ] The generative remove on an RX 6700 XT (RADV, 12 GB) takes about
-      5.5 s a UNet call at 1024, against about 0.4 s on our 5070 Ti:
-      Fast 48 s and Best 154 s for a small fill, 17 to 24 s of it
-      reopening the models from a hard disk the index pass was reading
-      (a Discord log, 0.15.0). Best guess, not confirmed: the card is
-      full and part of the UNet runs from system memory, because on RADV
-      we cannot read free memory, so the room check always passes and
-      other models stay loaded after a fill. The model is already half
-      float and a busy CPU did not slow a call here. Read AMD's free
-      memory from sysfs, give sessions back when free memory is unknown,
-      and log each call's time; then keep the models open between fills
-      on a card with room
+- [ ] The models' weights on an AMD card (§1080) are untried on a real
+      Radeon: the Discord reporter offered to run a master build with
+      Resizable BAR off; the fault is to be reported to ONNX Runtime and
+      Dawn; an Intel discrete card stays as it was, since its kernel
+      driver gives no free-memory figure; and a mask model held on the
+      card leaves a later remove less room (83 s against 75 s, one run
+      each)
+- [ ] Log each model call's time, as the AMD report had to be timed by
+      hand (§1080)
+- [ ] New mask pressed while "finding the people..." is still working
+      drops that part and leaves the message up (a review, 2026-12-26)
+- [ ] Undo of a preset that replaced the masks can leave the preset's
+      brush size on your own Quick Brush mask; only the next stroke is
+      affected (a review of §1079's follow-up)
+- [ ] A Quick Brush size changed just before its mask is deleted is lost
+      on Undo: the mask comes back with the size last saved
+- [ ] Joining two copies of a sidecar, one with its history compressed
+      and the other saved later with only a new brush size, keeps the
+      old size; the later copy's settings should be carried over in
+      `join_line` (a tried fix is in the review's files)
+- [ ] The golden ids have no edit with a Quick Brush, so nothing pins
+      how one is written or its state's id; add one at the next schema
+      bump
 
 ### Develop tools and film
 
@@ -1811,9 +1815,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Structure's strength judged on real frames (§507): +100 reads
       as about Clarity +35; the gain is one constant (1.5; the review
       suggests 2.5 to 3, or epsilon 0.1 with 2)
-- [ ] A luminance range mask on a scene raw is refined with the stored
-      Exposure even when Light is switched off; the window and the
-      export agree, so only the mask's reach is off
 - [ ] The film's data is one store for the whole process, so a UI test
       of a raw under a film cannot run beside the others; the Exposure
       and Light switch tests under the Film use a picture instead
@@ -2172,8 +2173,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       collection's file say, loses its report and skips the collections,
       stacks, and roots left: count the failure and go on (audit,
       2026-12-22)
-- [ ] A frame can end up in two stacks after a rename inside its folder
-      (read 2026-12-22, not reproduced)
 - [ ] Swapping a version while the filter hides the frame on screen may
       leave Develop with no current frame (read 2026-12-22, not
       reproduced)
@@ -2236,9 +2235,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       their own copy of a frame join as two versions (§1046)
 - [ ] How a range in the filter shows while the text holds a list,
       `focal:35,85` (§882)
-- [ ] Removing a virtual copy from the open collection lands on the
-      next file's first cell, not its matching copy: the reopen selects
-      by file, not by cell (issue 742)
 - [ ] A sidecar removed by another program is walked as a folder gone,
       over a second each, and the index is not told the frame lost its
       edit; the watcher should know a sidecar's name (issue 714)
@@ -2277,24 +2273,23 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] The Info card's size on Camera JPEG in the Loupe and Compare:
       it is left out there and shown on Developed, so the panel jumps
       by a line (issue 595)
-- [ ] A launch pass reads again every unchanged raw that has another
-      program's XMP beside it: the XMP is parsed each launch, and one
-      with an orientation makes us read a whole NEF, ARW, RW2, ORF, or
-      DNG for the raw's own. Read only the metadata pieces, and skip the
-      summary when the sidecar's hash matches the row's (a Discord
-      report, 44,000 frames, a walk of over 35 minutes; being fixed)
-- [ ] A walk stopped by a save, a folder opened, a root added, or a
-      catalog import starts its folder over, so one save can throw away
-      half an hour in a large folder: resume at the file
-- [ ] Each frame with an XMP named for the whole file lists its folder
-      again to find the frames that share its stem, which is quadratic
-      in a large folder: list once a pass
+- [ ] A file changed while a walk is stopped, after its row was written,
+      stays as it was until the next full pass (§1073, reproduced at
+      review)
+- [ ] The index pass (§1073): no test that a row passed over by a
+      resumed walk is not marked missing; a narrow race on a share could
+      leave an edit's key stale (read only); a first pass that takes
+      many Lightroom develops still lists the folder for each; untimed
+      on a hard disk, a real share, macOS, and Windows
+- [ ] An orientation that fails to read when a raw's XMP is first
+      indexed is never put right by a later pass (older than §1073,
+      reproduced at its review)
 - [ ] The user guide promises a × on a waiting index pass in the jobs
       list; no code was found behind it (read only, not tried in a
       window)
 - [ ] New folder's name check and the making of the folder run on the
       window's thread and can stall on a slow share: move them to the
-      worker, after the merge (PR 931)
+      worker (PR 931)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -2350,6 +2345,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       ledger's seam where its hard rejection meets the soft one at the
       reference's clip edge; the budget's row boundary on a mover; the
       4σ test against the demosaic's correlated chroma noise
+- [ ] A merge does not see a hard link to one of its frames: its check
+      compares paths, where develop's also compares the files on Linux
+      and macOS (PR 1036)
 
 ### Export and interop with other apps
 
@@ -2382,9 +2380,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Two export names that differ only in how an accent is stored count
       as two in a set and are one file on a Mac: under Overwrite the
       second replaces the first (read 2026-12-22, not reproduced)
-- [ ] A long name pattern with a long version name passes 255 bytes and
-      the export fails: cut the joined name (read 2026-12-22, not
-      reproduced)
 - [ ] An exported version with no usable name is numbered by its place
       in the set, so its file name changes with the selection (audit,
       2026-12-22)
@@ -2396,8 +2391,8 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       damaged sidecar
 - [ ] A frame with an unreadable `.xmp` holding a Lightroom develop
       not yet taken exports undeveloped (as before this work)
-- [ ] `develop` does not see a hard link to its source: the check PR
-      907 added compares paths
+- [ ] `develop` does not see a hard link to its source on Windows: there
+      the check still compares paths only (§1075 covers Linux and macOS)
 - [ ] `greycard export --filter`: an unreadable filter's error names
       `--filter`, and the refused term is quoted (§884)
 - [ ] A retouched export with no mark still goes with its raw where its
@@ -2466,6 +2461,14 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a JPEG, PNG, or TIFF opened by hand passes no such check (§1053)
 - [ ] Tell jixel its LICENSE omits the JPEG XL Project's copyright (a
       public post, the owner's to make)
+- [ ] One body shows as two cameras in the library's Camera filter, its
+      raws under the tidied name and its JPEGs, TIFFs, and exports under
+      the camera's own: tidy a picture's camera name at the index as a
+      raw's is (`decode::cleaned_camera`), with a reread of the rows
+      there (§1082)
+- [ ] For the 0.15 line, §1082's engine test needs rewriting like the
+      lens test beside it (no JPEG XL there, and the writer's older
+      names): the pick applies clean and the test does not compile
 
 ### Speed and memory
 
@@ -2540,7 +2543,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       shared by a checkout's runs, so a test that writes there would
       leak, and its path's length still moves the window's layout
 - [ ] The tests' ad-hoc `temp_dir()` uses are not converted to the
-      `Scratch` drop guard (`rawler_backend.rs`, `lcp.rs`, and others)
+      `Scratch` drop guard (`rawler_backend.rs` and others)
 - [ ] The i915 error dump from issue 434 (Comet Lake, a 60 MP frame)
       shows the card hung inside one compute dispatch of ours, the
       context 30 s into its GPU time: one long dispatch, as §922
@@ -2574,8 +2577,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       picture before the paste
 - [ ] The masks cache on disk has no limit (§425), and cut-off
       `.partial` cache files are left behind
-- [ ] A tile whose develop panics is not marked failed, so each scroll
-      past decodes and panics again (read 2026-12-22, not reproduced)
 - [ ] Leaving three edited frames quickly can drop the second's kept
       picture, which is then developed twice (read 2026-12-22, not
       reproduced)
@@ -2625,10 +2626,6 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       audit, 2026-12-22)
 - [ ] Read 2026-12-22, not reproduced: on unified memory, a removal's
       models stay held after the run
-- [ ] A changed thumbnail cache cap holds the caps lock through the
-      eviction (`panel/prefs.rs`, the cap copied out first would not);
-      a reader of the caps on the window's thread would wait on it
-      (found reviewing PR 864)
 - [ ] A GPU op that runs out of memory outright (demosaic, lens blur,
       sharpen) tries again without letting the kept models go first
       (performance audit, 2026-12-24)
@@ -2660,10 +2657,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       takes seconds on a slow card (about 11 s at 60 MP on an
       integrated GPU), and a held move at 1:1 is still a whole print
       (issue 972)
-- [ ] Clarity, Texture, and Sharpen develop along the drag since
-      0.15.0, and on a slow card the handle stutters (60 to 220 ms a
-      frame where 0.14.1 gave 17); hold them until the slider pauses
-      on slow machines (issue 972)
+- [ ] The held Detail sliders' short pieces (§1081) are untimed on a
+      slow real card; if the handle still stutters there, hold Clarity,
+      Texture, and Sharpen until the slider pauses (issue 972)
 - [ ] The picture before the film kept on the card would save about
       a second a move on a slow card, for about 560 MB at 47 MP
       (issue 972)
@@ -2674,14 +2670,21 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       files are read one after another
 - [ ] A NEF's thumbnail reads the whole raw; read the preview in pieces
       as for a CR3 or RAF
+- [ ] Segments on a frame with headroom still copies the whole frame for
+      the CA fit when nothing is clipped (`without_headroom`, PR 1053)
+- [ ] A denoise run ahead handed to the open that wants it, where today
+      the open restarts it: a slow card can lose 30 s of work at second
+      29 (§1076)
+- [ ] A run ahead whose model load fell back to the CPU leaves that copy
+      for the user's next denoise (`ai/card.rs`, §1076 review); and no
+      test yet covers a run ahead with masks pending, fills due, or full
+      quiet at the start
 
 ### Platforms, packaging, and code health
 
 - [ ] On one Windows PC `dxcompiler.dll` sat beside the editor and
       FXC still compiled the shaders; nothing in the log says which
       compiler loaded or why DXC did not (issue 600)
-- [ ] The FXC guard accepts a component write whose index is not
-      its counted loop's own counter (§904)
 - [ ] A display shader that fails to compile ends the run in a
       panic: the viewport's pipeline is made outside an error
       scope. A clean stop with a message wants words (§904)
@@ -2797,7 +2800,7 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       a set queued in both runs twice; a merge needs a lasting id an
       entry and a claim on each while it runs
 - [ ] Fixed-name temporary files two editors could cross, in
-      `panel/filter_presets.rs`, `ai/rasters.rs`, `ai/depth.rs`, and
+      `panel/filter_presets.rs`, `ai/rasters.rs`, and
       `greycard-ai/src/cache.rs`; the export queue's is per process
 - [ ] The settings file's other ways to be written over (a review,
       2026-12-21): one missing for a moment at the start reads as a
@@ -2922,6 +2925,9 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] `ci.yml`'s comment above FILTERSET says none() skips the build
       and the tests and clippy still runs, which is not so on the Mac
       (found reading issue 956)
+- [ ] The FXC guard reports a component write by an index passed in as
+      an argument, even when the caller passes its loop's counter: it
+      does not follow arguments (PR 1052)
 
 ### The interface
 
@@ -3072,3 +3078,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
 - [ ] Second window, on its branch: a second window fully covered by
       the main one stops drawing until uncovered; untried on macOS,
       Windows, X11, KDE, or a real monitor (2026-12-25)
+- [ ] A failed job's reason cannot be copied from the jobs list: Slint's
+      plain text is not selectable and the app has no clipboard code;
+      `StyledText` is the route (issue 1061)
+- [ ] The status line over the picture clips a long message mid-word at
+      the view's edge, with no ellipsis (a 928 px plate in a 530 px
+      view), and the Library bar cuts its copy after one line (a review,
+      issue 1061)
+- [ ] No test holds the jobs list's scroll bar clear of the × buttons (a
+      review, issue 1061)

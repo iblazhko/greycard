@@ -285,7 +285,7 @@ fn a_panic_in_a_job_is_the_failure_that_job_was_waited_on_for() {
     }
     let message = panic_message(payload.as_ref());
     assert_eq!(message, "on purpose 1");
-    match Blame::of(&develop).outcome(message) {
+    match Blame::of(&develop, None).outcome(message) {
         Some(Outcome::Failed {
             generation,
             message,
@@ -305,14 +305,19 @@ fn a_panic_in_a_job_is_the_failure_that_job_was_waited_on_for() {
         model: None,
     };
     assert!(matches!(
-        Blame::of(&mask).outcome("x".into()),
-        Some(Outcome::MaskFailed { key: (3, 1), .. })
+        Blame::of(&mask, Some(std::path::Path::new("a"))).outcome("x".into()),
+        Some(Outcome::MaskFailed {
+            key: (3, 1),
+            shape: Shape::Linear { .. },
+            file: Some(file),
+            ..
+        }) if file == std::path::Path::new("a")
     ));
     let thumbnail = Job::Thumbnail {
         index: 0,
         frame: Frame::file("a"),
     };
-    assert_eq!(Blame::of(&thumbnail), Blame::Nobody);
+    assert_eq!(Blame::of(&thumbnail, None), Blame::Nobody);
     assert!(Blame::Nobody.outcome("x".into()).is_none());
     assert_eq!(panic_message(plain.as_ref()), "plain");
 }
@@ -4099,13 +4104,18 @@ fn a_learned_frame_and_the_open_one_are_not_prefetched() {
             None,
             &|_| Ahead::Nothing
         ),
-        Fetched::Skipped("its edit asks for the learned denoiser".into())
+        Fetched::Skipped(
+            "its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
+                .into()
+        )
     );
     assert_eq!(
         said("pf-learned-B.CR3"),
         vec![
             "the prefetch of the next frame, pf-learned-B.CR3, skipped: \
-             its edit asks for the learned denoiser"
+             its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
         ]
     );
 
@@ -4245,7 +4255,9 @@ fn timed_worker() -> (Worker, std::sync::mpsc::Receiver<(u64, Instant)>) {
 
 /// A device to lend a worker as the window lends its own
 /// (`Worker::set_gpu`), or none on a machine with no adapter.
-fn device_to_lend(label: &str) -> Option<(greycard_gpu::wgpu::Device, greycard_gpu::wgpu::Queue)> {
+pub(super) fn device_to_lend(
+    label: &str,
+) -> Option<(greycard_gpu::wgpu::Device, greycard_gpu::wgpu::Queue)> {
     use greycard_gpu::wgpu;
     let instance = greycard_gpu::instance();
     let adapter =
@@ -4261,10 +4273,15 @@ fn device_to_lend(label: &str) -> Option<(greycard_gpu::wgpu::Device, greycard_g
 }
 
 fn open_default(path: &std::path::Path, generation: u64) -> Job {
+    open_under(path, Edit::default(), generation)
+}
+
+/// An open of `path` under `edit`.
+pub(super) fn open_under(path: &std::path::Path, edit: Edit, generation: u64) -> Job {
     Job::Open {
         path: path.to_path_buf(),
         version: None,
-        edit: Edit::default(),
+        edit,
         generation,
         seed_blend: false,
         turn: 0,
@@ -5004,6 +5021,11 @@ fn a_new_open_drops_the_far_prefetches() {
 /// `after`), every raw in `GREYCARD_WALK_DIR` without a sidecar gets one
 /// written beside it, under a 6500 K white: point it only at a copy of
 /// the raws. It refuses a folder under ~/Pictures or /mnt.
+///
+/// `GREYCARD_WALK_LEARNED` (`fast`, `balanced`, or `best`) walks every
+/// frame under that learned denoiser, its models and its disk cache
+/// under `XDG_CACHE_HOME`; `GREYCARD_WALK_ALONE` sends no neighbors, so
+/// nothing is made ahead.
 #[test]
 #[ignore = "a measurement over real raws"]
 fn walk_timing() {
@@ -5058,6 +5080,16 @@ fn walk_timing() {
             }
         }
     }
+    let alone = std::env::var_os("GREYCARD_WALK_ALONE").is_some();
+    let mut plain = Edit::default();
+    if let Ok(tier) = std::env::var("GREYCARD_WALK_LEARNED") {
+        plain.noise.learned = match tier.as_str() {
+            "fast" => greycard_edit::Learned::Fast,
+            "balanced" => greycard_edit::Learned::Balanced,
+            "best" => greycard_edit::Learned::Best,
+            other => panic!("GREYCARD_WALK_LEARNED: no tier {other}"),
+        };
+    }
     let mut times = Vec::new();
     for (i, path) in p.iter().enumerate() {
         let generation = i as u64 + 1;
@@ -5079,7 +5111,7 @@ fn walk_timing() {
                     learned: Vec::new(),
                 }
             }
-            None => open_default(path, generation),
+            None => open_under(path, plain.clone(), generation),
         };
         worker.send(open);
         let near = [
@@ -5092,13 +5124,17 @@ fn walk_timing() {
             generation,
             Heading::steady(Side::Next),
             near.iter()
+                .filter(|_| !alone)
                 .filter_map(|&(at, side, steps)| match edited.as_deref() {
                     Some("before") => None,
                     Some(_) => p.get(at).map(|q| Neighbor {
                         steps,
                         ..read_first_at(q, None, side)
                     }),
-                    None => p.get(at).map(|q| deep_at(q, side, steps)),
+                    None => p.get(at).map(|q| Neighbor {
+                        edit: plain.clone(),
+                        ..deep_at(q, side, steps)
+                    }),
                 })
                 .collect(),
         );
@@ -5130,7 +5166,10 @@ fn walk_timing() {
     );
     for path in &p {
         for line in super::prefetch::said(&super::engine::file_label(path)) {
-            if line.starts_with("prefetched") || line.contains("abandoned") {
+            if line.starts_with("prefetched")
+                || line.contains("abandoned")
+                || line.contains("not denoised ahead")
+            {
                 eprintln!("  {line}");
             }
         }
@@ -10556,7 +10595,11 @@ fn a_learned_edit_read_first_is_skipped() {
         prefetch(&ready, None, &[], &mut shelf, &mut None, None, &|_| {
             Ahead::Nothing
         }),
-        Fetched::Skipped("its edit asks for the learned denoiser".into())
+        Fetched::Skipped(
+            "its edit asks for the learned denoiser: \
+             greycard denoise, fast (v19) is not downloaded"
+                .into()
+        )
     );
     assert_eq!(shelf.len(), 0);
     crate::testing::remove_dir_retry(&dir);

@@ -567,8 +567,6 @@ What we mean to build, in no order within a theme.
 - [ ] A rating or label changed on a JPEG or TIFF written into the XMP
       inside the file, when asked, for library tools that ignore
       sidecars (issue 768, PR 891)
-- [ ] New folder in the right-click menu of a folder in the tree,
-      making a subfolder on disk (issue 636, PR 931)
 - [ ] The window opened before the startup folder is read, and a
       sleeping drive waited for in the background with a banner
       (issue 565; the launch's look is bounded since issue 641)

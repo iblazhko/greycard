@@ -19,8 +19,8 @@ use super::Decoder;
 use super::buffers::{Filled, Permit, Taken};
 use crate::error::{Error, Result};
 use crate::raw::{
-    BlackDeltas, Calibration, CfaColor, CfaPattern, DngTags, LevelPattern, Levels, Mosaic,
-    Orientation, RawFrame, Rect, Samples, SensorLayout, Shot,
+    BlackDeltas, Calibration, CameraTags, CfaColor, CfaPattern, DngTags, LevelPattern, Levels,
+    Mosaic, Orientation, RawFrame, Rect, Samples, SensorLayout, Shot,
 };
 
 /// rawler's decoder of `source`, once its directories are judged to
@@ -1750,7 +1750,10 @@ fn decode_source(source: &RawSource) -> Result<(RawFrame, RawMetadata)> {
     {
         frame.orientation = o;
     }
-    frame.shot = shot_of(&metadata);
+    frame.shot = Shot {
+        camera: frame.shot.camera.take(),
+        ..shot_of(&metadata)
+    };
     // A DNG with no crop develops whole, and its mask's frame is of
     // that whole; any other raw's frame is kept only for its crop.
     let dng = decoder.format_hint() == ::rawler::decoders::FormatHint::DNG;
@@ -2220,6 +2223,9 @@ pub(crate) fn shot_of(metadata: &RawMetadata) -> Shot {
     }
     let exif = &metadata.exif;
     Shot {
+        // The metadata's names are the tidied ones; the decode has the
+        // file's ([`frame_from_rawler`]).
+        camera: None,
         lens_make: text(&exif.lens_make)
             .or_else(|| metadata.lens.as_ref().map(|l| l.lens_make.clone())),
         lens_model: text(&exif.lens_model)
@@ -2536,6 +2542,8 @@ pub fn frame_from_rawler(image: RawImage) -> Result<RawFrame> {
     };
 
     let RawImage {
+        make,
+        model,
         clean_make,
         clean_model,
         width,
@@ -2580,7 +2588,10 @@ pub fn frame_from_rawler(image: RawImage) -> Result<RawFrame> {
         calibrations,
         crop,
         orientation,
-        shot: Default::default(),
+        shot: Shot {
+            camera: CameraTags::new(&make, &model),
+            ..Default::default()
+        },
         dng: DngTags::default(),
     };
     frame.validate()?;
@@ -6926,6 +6937,62 @@ mod tests {
         }
     }
 
+    /// A raw's orientation is read from the pieces its metadata is in,
+    /// a directory at the file's end among them, and is the whole file's
+    /// for every way up; and no read of it takes the whole file.
+    #[test]
+    fn an_orientation_is_read_from_a_raw_s_pieces() {
+        let dir = crate::testing::Scratch::new("orientation-pieces");
+        for (i, orientation) in [
+            Orientation::Normal,
+            Orientation::FlipHorizontal,
+            Orientation::Rotate180,
+            Orientation::FlipVertical,
+            Orientation::Transpose,
+            Orientation::Rotate90,
+            Orientation::Transverse,
+            Orientation::Rotate270,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut frame = crate::develop::tests::flat_frame();
+            frame.orientation = orientation;
+            let (w, h) = (400, 300);
+            // Noise, which the writer's compression leaves near its size.
+            let data = (0..(w * h * 3) as u32)
+                .map(|i| (i.wrapping_mul(2_654_435_761) >> 16) as f32 / 65536.0)
+                .collect();
+            let image = crate::image::CameraImage::from_data(w, h, data).unwrap();
+            let mut buf = std::io::Cursor::new(Vec::new());
+            crate::dng::write_linear_dng(
+                &mut buf,
+                &frame,
+                &image,
+                [2.0, 1.0, 4.0],
+                &Default::default(),
+            )
+            .unwrap();
+            let path = dir.join(format!("{i}.dng"));
+            std::fs::write(&path, buf.into_inner()).unwrap();
+            let len = std::fs::metadata(&path).unwrap().len();
+            let (probe, read) = probe_pieces_counted(&path).unwrap();
+            assert!(2 * read < len, "{read} bytes read of {len}");
+            assert_eq!(probe, probe_path(&path).unwrap());
+            // A beat is a stretch of a whole file's read.
+            let beats = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+            let count = beats.clone();
+            let got = crate::decode::beating_reads(
+                std::sync::Arc::new(move || {
+                    count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }),
+                || crate::decode::orientation_path(&path).unwrap(),
+            );
+            let beats = beats.load(std::sync::atomic::Ordering::Relaxed);
+            assert_eq!((got, beats), (orientation, 0), "no read of the whole file");
+        }
+    }
+
     /// With `GREYCARD_TEST_RAWS` a folder of raws: each raw probed from
     /// its pieces alone ([`probe_pieces_counted`]) against the whole
     /// file's probe, required to agree, and the bytes and time of each
@@ -6978,6 +7045,12 @@ mod tests {
             match (whole, pieces) {
                 (Ok(whole), Ok((probe, read))) => {
                     assert_eq!(probe, whole, "{}", path.display());
+                    assert_eq!(
+                        crate::decode::orientation_path(path).unwrap(),
+                        whole.orientation,
+                        "{}",
+                        path.display()
+                    );
                     let row = totals.entry(format).or_default();
                     row.0 += 1;
                     row.1 += len;
@@ -9617,7 +9690,7 @@ fn probe_unguarded(path: &Path) -> Result<Probe> {
     probe_source(&mapped(path)?)
 }
 
-fn probe_source(source: &RawSource) -> Result<Probe> {
+pub(crate) fn probe_source(source: &RawSource) -> Result<Probe> {
     let decoder = decoder_of(source).map_err(decoder_error)?;
     let metadata = metadata_of(decoder.as_ref(), source, &RawDecodeParams::default())
         .map_err(decoder_error)?;
@@ -9674,9 +9747,14 @@ fn probe_ends_counted(path: &Path) -> Result<(Probe, u64)> {
 /// never decoded (rawler's DNG decoder reads them whatever the dummy
 /// flag says, and from the pieces they are zeros). A file the pieces do
 /// not suit, an error, or a panic falls to [`probe_ends_counted`], so
-/// the answer is the whole file's.
+/// the answer is the whole file's. Pieces kept for this look at the file
+/// ([`crate::kept`]) answer first, with nothing read.
 pub fn probe_pieces_counted(path: &Path) -> Result<(Probe, u64)> {
     not_raw(path)?;
+    if let Some(probe) = probe_kept(path) {
+        return Ok((probe, 0));
+    }
+    crate::kept::note_read(path);
     let mut tried = 0;
     match read_pieces(path, super::sparse::fetch_metadata) {
         Ok(Some((buf, read))) => {
@@ -9693,15 +9771,21 @@ pub fn probe_pieces_counted(path: &Path) -> Result<(Probe, u64)> {
     probe_ends_counted(path).map(|(probe, read)| (probe, tried + read))
 }
 
+/// The probe from the pieces an earlier read kept ([`crate::kept`]);
+/// none where none are, or they will not give it.
+fn probe_kept(path: &Path) -> Option<Probe> {
+    let pieces = crate::kept::kept_raw(path)?;
+    let source = pieces.source().with_path(path);
+    guarded(|| None, || probe_source(&source))
+        .inspect_err(|e| log::debug!("{}: from its pieces kept: {e}; read again", path.display()))
+        .ok()
+}
+
 /// [`probe_ends_counted`] with the ends of the file to read given.
 fn probe_ends_with(path: &Path, ends: Ends) -> Result<(Probe, u64)> {
     not_raw(path)?;
-    if let Some(pieces) = crate::kept::kept_raw(path) {
-        let source = pieces.source().with_path(path);
-        match guarded(|| None, || probe_source(&source)) {
-            Ok(probe) => return Ok((probe, 0)),
-            Err(e) => log::debug!("{}: from its pieces kept: {e}; read again", path.display()),
-        }
+    if let Some(probe) = probe_kept(path) {
+        return Ok((probe, 0));
     }
     crate::kept::note_read(path);
     let mut tried = 0;

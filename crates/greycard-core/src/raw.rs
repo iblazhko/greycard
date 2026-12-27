@@ -914,11 +914,38 @@ impl DngTags {
     }
 }
 
+/// A file's `Make` and `Model` as the camera wrote them ("NIKON
+/// CORPORATION", "NIKON Z 8"), less the padding after them. Either is
+/// empty where the file has none.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CameraTags {
+    pub make: String,
+    pub model: String,
+}
+
+impl CameraTags {
+    /// The two tags less the spaces and NULs that pad them, nothing
+    /// else of them changed; none when both are blank.
+    pub fn new(make: &str, model: &str) -> Option<CameraTags> {
+        let unpadded = |s: &str| s.trim_end_matches([' ', '\0']).to_string();
+        let tags = CameraTags {
+            make: unpadded(make),
+            model: unpadded(model),
+        };
+        (tags != CameraTags::default()).then_some(tags)
+    }
+}
+
 /// What the file says about the taking: the lens, and what the camera
 /// and the lens were set to. Every field is optional, since every one
 /// is a tag a camera may leave out.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Shot {
+    /// The body as the file's own `Make` and `Model` spell it, for the
+    /// files we write; none for a picture, whose `make` and `model`
+    /// are the file's already. Everything that matches a body by name
+    /// reads the frame's tidied ones ([`RawFrame::make`]).
+    pub camera: Option<CameraTags>,
     pub lens_make: Option<String>,
     /// The lens's name as the camera wrote it (`LensModel`), or as the
     /// decoder's own lens table names it when the tag is missing.
@@ -1408,6 +1435,7 @@ mod tests {
     #[test]
     fn a_summary_is_the_camera_then_the_triangle() {
         let shot = Shot {
+            camera: None,
             lens_model: Some("RF50mm F1.2 L USM".into()),
             lens_make: Some("Canon".into()),
             focal_length: Some(50.0),

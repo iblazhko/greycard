@@ -109,6 +109,26 @@ fn a_mask_is_looked_into_by_its_id_and_one_added_is_structural() {
     assert!(moved(&a, &d)[0].structural());
 }
 
+#[test]
+fn a_quick_brush_is_a_setting_and_its_next_stroke_is_not() {
+    let mut a = populated();
+    a.adjustments[0].quick_brush = Some(crate::brush::QuickBrush {
+        id: "midtones-minus".into(),
+        radius: 0.1,
+        ..Default::default()
+    });
+    let mut b = a.clone();
+    b.adjustments[0].quick_brush.as_mut().unwrap().radius = 0.2;
+    assert!(moved(&a, &b).is_empty());
+    b.adjustments[0].opacity = 0.5;
+    assert_eq!(paths(&a, &b), ["adjustments/#7/opacity"]);
+    b.adjustments[0].quick_brush.as_mut().unwrap().id = "another".into();
+    assert_eq!(
+        paths(&a, &b),
+        ["adjustments/#7/masking_brush/id", "adjustments/#7/opacity"]
+    );
+}
+
 /// A field left out at its default, moved off it or back, is a setting
 /// of its own like the fields written beside it: how a field is
 /// written decides nothing of what one setting is. So a section's

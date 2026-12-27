@@ -2597,7 +2597,7 @@ fn serve(
                     if walking && logged.elapsed() >= WALK_LOG_EVERY {
                         logged = Instant::now();
                         tracing::info!(
-                            "index: still walking {}: {} file(s) read from the disk by this leg, \
+                            "index: still walking {}: {} file(s) looked at by this leg, \
                              now in {}",
                             job.path().display(),
                             p.read.saturating_sub(first),

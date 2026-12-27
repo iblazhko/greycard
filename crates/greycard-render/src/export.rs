@@ -1246,7 +1246,9 @@ fn finish_framed<T: Copy + Default + Send, const N: usize>(
     };
     let global = finish::Baked::global(edit, kind)
         .with_profile_tone(crate::profile_tone::ProfileTone::of(edit, loader));
-    let stops = kind.lifted(edit).baseline(&edit.light) + edit.light.exposure + kind.region_stops();
+    // The light that acts: with its section off, no exposure. Over a
+    // film's print, what the film took of the scene.
+    let stops = global.source.baseline(&global.light) + global.light.exposure + kind.region_stops();
     let (sw, sh) = (source.0 as f32, source.1 as f32);
     let locals: Vec<finish::Local> = edit
         .adjustments
@@ -1672,7 +1674,7 @@ pub fn fit_exact_plane(
 pub struct Origin {
     /// The source file's name.
     pub source_name: Option<String>,
-    /// The edit, as the sidecar writes it.
+    /// The edit's JSON, less what makes none of the picture.
     pub edit: Option<String>,
     /// The frame's title, caption, keywords, location, stars, and label
     /// ([`said_of`]), each over the settings' [`Settings::rights`]

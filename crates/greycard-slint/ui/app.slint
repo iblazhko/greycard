@@ -1591,6 +1591,10 @@ export component App inherits Window {
     /// folders under the one chosen.
     in property <bool> folder-tree-shown: false;
     in property <[FolderRow]> folder-tree: [];
+    /// The tree's root is offline: nothing is made in it.
+    in property <bool> folder-tree-offline: false;
+    /// The tree's root is an archive: nor is anything made in it.
+    in property <bool> folder-tree-archive: false;
     in-out property <bool> folder-tree-subfolders: false;
     /// The open folder's row in the tree, -1 for none; and a count that
     /// goes up when a folder is opened anew other than by a click on
@@ -1660,6 +1664,10 @@ export component App inherits Window {
         root.check-filmstrip = !root.strip-hidden;
         if (root.strip-hidden) { root.strip-hovered = ""; }
     }
+    // The pointer keeps its size whatever the UI scale, so at 50 % it
+    // hangs twice as far in our lengths.
+    property <length> pointer-hangs: 22px * 100 / max(1, root.ui-scale-by-hand ? 100 : root.ui-scale-started);
+    changed pointer-hangs => { Tips.pointer-hangs = root.pointer-hangs; }
     // What a TipArea has to say, from the controls' own global, and the
     // panel scrolled from under the pointer takes it down.
     property <int> tips-serial: Tips.serial;
@@ -2192,6 +2200,15 @@ export component App inherits Window {
     /// Why the name typed was refused; empty for none.
     in property <string> preset-group-sheet-note;
     callback preset-group-sheet-done();
+    /// The folder sheet: a new folder's name, inside the folder whose
+    /// path is the note, from a row's menu in FOLDERS.
+    in-out property <bool> folder-sheet-open: false;
+    in-out property <string> folder-sheet-name;
+    in property <string> folder-sheet-note;
+    /// Why the name typed will not do; empty for one that will.
+    in property <string> folder-sheet-error;
+    callback folder-sheet-edited(string);
+    callback folder-sheet-done();
     callback preset-import();
     /// The import's report, when the status line is too short for it:
     /// what came in, what each passed over, and the files refused.
@@ -2458,6 +2475,22 @@ export component App inherits Window {
     in-out property <float> brush-feather: 0.5;
     in-out property <float> brush-flow: 1.0;
     in-out property <string> brush-op: "Add";
+    in-out property <bool> brush-restoring: false;
+    changed brush-size => { if (!root.brush-restoring) { brush-save-delay.running = true; } }
+    changed brush-feather => { if (!root.brush-restoring) { brush-save-delay.running = true; } }
+    changed brush-flow => { if (!root.brush-restoring) { brush-save-delay.running = true; } }
+    changed brush-op => { if (!root.brush-restoring) { brush-save-delay.running = true; } }
+    brush-save-delay := Timer {
+        interval: 1ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.brush-settings-changed();
+        }
+    }
+    callback brush-settings-changed();
+    callback darken-quick-brush();
+    callback brighten-quick-brush();
     in-out property <float> brush-scale: 0;
     // The color pick's square: its side in the picture's pixels, one
     // of 5, 11, 21, and 41, and a picture pixel's side on the view.
@@ -3175,6 +3208,8 @@ export component App inherits Window {
     /// row, and the sheet it opens (`panel::local_previews`): the
     /// folder, the count as it comes, and the answer.
     callback folder-tree-make-previews(int);
+    /// A new folder asked for inside a row's folder, from its menu.
+    callback folder-tree-new-folder(int);
     in-out property <bool> local-previews-open: false;
     in property <string> local-previews-title: "";
     in property <string> local-previews-path: "";
@@ -4451,7 +4486,24 @@ export component App inherits Window {
     out property <length> edge-r: root.lightbox ? 0px : root.tools-hidden ? Theme.edge-handle : Theme.sidebar-strip;
     /// Top bar height, or its handle's while it is hidden; the side
     /// strips and body start below it.
-    out property <length> top-h: root.lightbox ? 0px : root.top-hidden ? Theme.edge-handle : Theme.top-bar;
+    out property <length> top-h: root.lightbox ? root.title-h
+        : root.top-hidden ? max(root.title-h, Theme.edge-handle)
+        : max(Theme.top-bar, root.title-h);
+    /// The Mac's title bar, which the content runs under: its height,
+    /// and how far in from the left its three buttons reach. Set by
+    /// Rust (`window_fit::title_bar`); 0 in full screen and on the
+    /// other systems, whose title bar is outside the content.
+    in property <length> title-h: 0px;
+    in property <length> title-buttons: 0px;
+    /// Whether the top bar is in the title bar. Without it (put away,
+    /// or in the lightbox) the title bar keeps a strip of its own.
+    out property <bool> title-has-bar: !root.lightbox && !root.top-hidden;
+    changed title-has-bar => { root.title-bar-changed(); }
+    callback title-bar-changed();
+    /// Whether the pointer is on the title bar with no control under
+    /// it, where a press moves the window.
+    out property <bool> title-held: root.title-h > 0px && (root.sheet-open() ? sheet-title.has-hover
+        : root.title-has-bar ? top-bar.ground-hovered : title-strip-ta.has-hover);
     /// Height of the stacking banner row at the top of the center view.
     out property <length> banner-h: root.gpu-banner ? Theme.banner : 0px;
     /// What Tab put away and will bring back. Rust holds the rule
@@ -4495,7 +4547,7 @@ export component App inherits Window {
             || root.delete-open || root.look-remove-open || root.move-confirm-open || root.local-previews-open || root.look-rename-open || root.overwrite-open || root.archive-open || root.archive-rejects-open
             || root.time-shift-open || root.geotag-open
             || root.settings-open || root.sync-open || root.import-open || root.match-open
-            || root.root-sheet-open || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open || root.preset-group-sheet-open || root.preset-report-open
+            || root.root-sheet-open || root.collection-picker-open || root.choice-sheet-open || root.collection-sheet-open || root.preset-group-sheet-open || root.folder-sheet-open || root.preset-report-open
             || root.lr-open || root.rt-open || root.keys-open;
     }
 
@@ -4624,6 +4676,9 @@ export component App inherits Window {
     changed preset-group-sheet-open => {
         if (!root.preset-group-sheet-open && !root.sheet-open()) { keys.focus(); }
     }
+    changed folder-sheet-open => {
+        if (!root.folder-sheet-open && !root.sheet-open()) { keys.focus(); }
+    }
     changed preset-report-open => {
         if (!root.preset-report-open && !root.sheet-open()) { keys.focus(); }
     }
@@ -4644,6 +4699,7 @@ export component App inherits Window {
         + (root.match-open ? 1 : 0) + (root.root-sheet-open ? 1 : 0)
         + (root.collection-picker-open ? 1 : 0) + (root.choice-sheet-open ? 1 : 0)
         + (root.collection-sheet-open ? 1 : 0) + (root.preset-group-sheet-open ? 1 : 0)
+        + (root.folder-sheet-open ? 1 : 0)
         + (root.preset-report-open ? 1 : 0) + (root.lr-open ? 1 : 0) + (root.rt-open ? 1 : 0)
         + (root.keys-open ? 1 : 0);
     property <int> sheets-were: 0;
@@ -5932,6 +5988,7 @@ export component App inherits Window {
             if (chord == "Esc" && root.choice-sheet-open) { root.choice-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.collection-sheet-open) { root.collection-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.preset-group-sheet-open) { root.preset-group-sheet-open = false; return EventResult.accept; }
+            if (chord == "Esc" && root.folder-sheet-open) { root.folder-sheet-open = false; return EventResult.accept; }
             if (chord == "Esc" && root.rejects-open) { root.rejects-answered(false); return EventResult.accept; }
             if (chord == "Esc" && root.delete-open) { root.delete-answered(0); return EventResult.accept; }
             if (chord == "Esc" && root.look-remove-open) { root.look-remove-answered(0); return EventResult.accept; }
@@ -7059,6 +7116,11 @@ export component App inherits Window {
                             if (root.adjustment-names.length > before) {
                                 root.mask-name-wanted = true;
                             }
+                        }
+                        has-frame: root.selected >= 0;
+                        quick-brush(which) => {
+                            if (which == 0) { root.darken-quick-brush(); }
+                            else { root.brighten-quick-brush(); }
                         }
                         delete-adjustment => { root.delete-adjustment(); }
                         ctrl-click-menu: root.ctrl-click-menu;
@@ -9098,6 +9160,8 @@ export component App inherits Window {
                                 reorder-moved(x, y) => { left-stack.move(x, y); }
                                 reorder-ended(commit) => { return left-stack.end(commit); }
                                 rows: root.folder-tree;
+                                offline: root.folder-tree-offline;
+                                archive: root.folder-tree-archive;
                                 open-row: root.folder-tree-open-row;
                                 reveal: root.folder-tree-reveal;
                                 moved: root.folder-tree-moved;
@@ -9114,6 +9178,7 @@ export component App inherits Window {
                                 menu-shown => { return root.menu-shown(); }
                                 menu-done => { root.menu-done(); }
                                 make-previews(r) => { root.folder-tree-make-previews(r); }
+                                new-folder(r) => { root.folder-tree-new-folder(r); }
                             }
                         }
                         // The collections, beside the roots and the folders.
@@ -9495,14 +9560,33 @@ export component App inherits Window {
         lit: root.tool-lit;
         chosen(id) => { root.tool-chosen(id); keys.focus(); }
     }
-    // The top bar put away by hand: its handle across the window's top,
-    // with a 60 × 3 px jobs bar at its right end while work is running
-    // or has failed.
-    if root.top-hidden && !root.lightbox: top-handle := EdgeStrip {
+    // The Mac's title bar while the top bar is not in it.
+    title-strip := Rectangle {
         x: 0;
         y: 0;
         width: root.width;
-        height: Theme.edge-handle;
+        height: root.title-has-bar ? 0px : root.title-h;
+        background: Theme.base;
+        if root.top-hidden && !root.lightbox: Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.border;
+        }
+        title-strip-ta := TouchArea {
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) { keys.focus(); }
+            }
+        }
+    }
+    // The top bar put away by hand: its handle across the window's top,
+    // with a 60 × 3 px jobs bar at its right end while work is running
+    // or has failed. In the Mac's title bar it is the middle of it, and
+    // the window moves by the rest.
+    if root.top-hidden && !root.lightbox: top-handle := EdgeStrip {
+        x: (root.width - self.width) / 2;
+        y: 0;
+        width: root.title-h > 0px ? min(200px, root.width) : root.width;
+        height: root.top-h;
         edge: "top";
         inner-border: true;
         // View menu
@@ -9536,6 +9620,8 @@ export component App inherits Window {
         visible: !root.lightbox && !root.top-hidden;
         width: root.width;
         height: root.top-h;
+        title-buttons: root.title-buttons;
+        ground-pressed => { keys.focus(); }
         jobs: root.jobs;
         jobs-running: root.jobs-running;
         jobs-failed: root.jobs-failed;
@@ -10050,6 +10136,19 @@ export component App inherits Window {
         placeholder: "";
         done => { root.preset-group-sheet-done(); }
     }
+    // The folder sheet: the collection sheet's card, asking a new
+    // folder's name.
+    if root.folder-sheet-open: CollectionSheet {
+        open <=> root.folder-sheet-open;
+        title: @tr("New folder");
+        note: root.folder-sheet-note;
+        verb: @tr("Create");
+        name <=> root.folder-sheet-name;
+        placeholder: "";
+        error: root.folder-sheet-error;
+        edited(t) => { root.folder-sheet-edited(t); }
+        done => { root.folder-sheet-done(); }
+    }
     // The root sheet: a root's name, from its row's menu.
     if root.root-sheet-open: RootSheet {
         open <=> root.root-sheet-open;
@@ -10348,6 +10447,15 @@ export component App inherits Window {
         open <=> root.keys-open;
         rows: root.keys-rows;
         searched(t) => { root.keys-searched(t); }
+    }
+
+    // The Mac's title bar over a sheet's shade, so the window still
+    // moves by it: no lower than the room the sheets leave at the top.
+    sheet-title := TouchArea {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.sheet-open() ? min(root.title-h, Theme.space-5) : 0px;
     }
 
     // The far end of the sheets' ring (`sheet-before`).

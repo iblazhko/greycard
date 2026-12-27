@@ -1,10 +1,12 @@
 use std::rc::Rc;
+use std::sync::Arc;
 
 use greycard_core::image::WorkingImage;
 use slint::ComponentHandle;
 
 use super::*;
 use crate::Shared;
+use crate::finish;
 use crate::panel::edit::{current_turn, read_edit};
 use crate::panel::startup::{Drawn, Shown, view_of};
 use crate::render::{Renderer, View};
@@ -117,4 +119,60 @@ fn the_picture_is_drawn_for_another_view_with_no_frame_of_the_windows() {
         (st.develop.zoom, st.develop.center, st.develop.image_size)
     );
     assert!(st.develop.laid.is_none(), "nothing laid out for the window");
+}
+
+/// With the Light section off its Exposure is not in the picture, nor in
+/// what a refined range mask reads: the window's mask is the one with the
+/// slider at zero, as the export's is.
+#[test]
+fn an_exposure_switched_off_moves_no_refined_mask_in_the_window() {
+    let Some(open) = developed("a refined mask under Light off") else {
+        return;
+    };
+    let app = &open.app;
+    let mut st = open.state.borrow_mut();
+    let st = &mut *st;
+    let (w, h) = (SIZE.0 as usize, SIZE.1 as usize);
+    let data = greycard_viewport::testing::ramp(w, h)
+        .into_iter()
+        .flatten()
+        .collect();
+    let image = WorkingImage::from_data(w, h, data).expect("its size");
+    let picture = Arc::new(greycard_render::refine::mask_picture(&image));
+    st.develop.drawn_guide = Arc::new(finish::Guide::NONE.with_picture(Some(picture)));
+    let aspect = SIZE.1 as f32 / SIZE.0 as f32;
+    let (key, _) = white_shown(st, app);
+    let mut mask = |enabled: bool, exposure: f32| {
+        let mut edit = Edit::default();
+        edit.light.enabled = enabled;
+        edit.light.exposure = exposure;
+        edit.adjustments.push(greycard_edit::Adjustment {
+            id: 1,
+            mask: greycard_edit::mask::Mask {
+                components: vec![greycard_edit::mask::Component {
+                    shape: greycard_edit::mask::Shape::Luminance {
+                        low: 0.6,
+                        high: 1.0,
+                        low_feather: 0.3,
+                        high_feather: 0.0,
+                    },
+                    ..Default::default()
+                }],
+                refine: 0.5,
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let locals = masks_shown(st, app, &edit, aspect, key);
+        locals[0]
+            .refined
+            .clone()
+            .expect("refined")
+            .0
+            .data()
+            .to_vec()
+    };
+    let plain = mask(false, 0.0);
+    assert!(plain != mask(true, 2.0), "an exposure that acts");
+    assert!(plain == mask(false, 2.0), "one switched off");
 }

@@ -363,7 +363,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         slint::BackendSelector::new()
             .require_wgpu_30(config)
             .with_winit_custom_application_handler(fit)
-            .with_winit_window_attributes_hook(opaque_window)
+            .with_winit_window_attributes_hook(|a| {
+                crate::window_fit::title_bar::attributes(opaque_window(a))
+            })
             .select()
             .map(|()| fit_slot)
     };
@@ -836,7 +838,8 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
             folders: remembered.recent_folders.clone(),
             ..Default::default()
         };
-        let tree = crate::tree::Tree::with_subfolders(remembered.folder_tree_subfolders);
+        let tree = crate::tree::Tree::with_subfolders(remembered.folder_tree_subfolders)
+            .with_made(remembered.made_folders.clone());
         let awaiting_index = !facets_wanted.is_empty();
         let mut st = State::empty(Vec::new(), &app);
         st.launch.tweak_at_start = tweak_at_start;
@@ -1192,6 +1195,9 @@ pub(crate) fn main() -> Result<std::process::ExitCode> {
         &app,
         crate::gpu_lost::offer(cli.cpu_ops, cli.after_device_loss, cli.gpu_retried),
     );
+    if crate::gpu_lost::no_run_ahead_after(cli.after_device_loss, cli.gpu_retried) {
+        greycard_ai::runtime::HELD.put_ahead_off("the card was lost before this start");
+    }
 
     // Frames drawn, said in the log on a timer from launch: a report
     // of a GPU or memory kept busy by an idle window names the cause.
@@ -2792,6 +2798,7 @@ fn merged(
         grid_wheel,
         info_expanded,
         folder_tree_subfolders,
+        made_folders,
         profiles_all_cameras,
         one_section,
         strip_centered,
@@ -2889,6 +2896,7 @@ fn merged(
     settings.strip_look = strip_look;
     settings.info_expanded = info_expanded;
     settings.folder_tree_subfolders = folder_tree_subfolders;
+    settings.made_folders = made_folders;
     settings.profiles_all_cameras = profiles_all_cameras;
     settings.shared.xmp_sidecars = xmp_sidecars;
     settings.shared.sidecars_in_folder = sidecars_in_folder;
@@ -3375,6 +3383,8 @@ pub(crate) fn remember(app: &App) -> settings::Settings {
         filter_tabs_loupe: Vec::new(),
         // Written as the tree's switch is flipped.
         folder_tree_subfolders: false,
+        // Written as a folder is made from the tree, or found filled.
+        made_folders: Vec::new(),
         // Written as the profile list's switch is flipped.
         profiles_all_cameras: false,
         // Not the panel's either: the settings file is where it is set.

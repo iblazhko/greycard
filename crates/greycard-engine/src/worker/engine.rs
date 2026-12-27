@@ -1,5 +1,6 @@
 //! The worker's thread: the loop that takes the queue's jobs in turn.
 
+use super::ahead;
 use super::handle::{Holds, holds};
 use super::prefetch::{self, Due, Fetched};
 use super::shelf::{Decoded, Ends, FileKey, Shelf};
@@ -170,7 +171,8 @@ pub(super) fn run(
     // The same for a person picked on one frame and looked for on the
     // others (`Job::PersonOn`), dropped when none is waiting.
     let mut people_ai: Option<Ai> = None;
-    let cache = greycard_ai::DenoiseCache::user()
+    #[cfg_attr(not(test), allow(unused_mut))]
+    let mut cache = greycard_ai::DenoiseCache::user()
         .inspect_err(|e| tracing::warn!("no denoise cache: {e}"))
         .ok();
     let mut input: Option<Input> = None;
@@ -274,6 +276,9 @@ pub(super) fn run(
     // window showed it: the whole sharpen is to follow. A develop asked
     // for gives it up, and makes its own.
     let mut whole_due: Option<WholeDue> = None;
+    // A test's learned denoiser for the neighbors.
+    #[cfg(test)]
+    let mut denoises_by_test: Option<Box<dyn DenoisesByTest>> = None;
     // What a test has the open frame's fills let go of the card, where
     // the worker has no device.
     #[cfg(test)]
@@ -362,6 +367,10 @@ pub(super) fn run(
                     test_store = Some(store);
                 }
                 #[cfg(test)]
+                if let Some(d) = q.denoises_by_test.take() {
+                    denoises_by_test = Some(d);
+                }
+                #[cfg(test)]
                 if let Some(v) = q.fill_by_test.take() {
                     ai.fill_by_test = Some(v);
                 }
@@ -404,6 +413,21 @@ pub(super) fn run(
                 #[cfg(test)]
                 if let Some(unet) = q.unet_by_test.take() {
                     ai.unet_by_test = Some(unet);
+                }
+                #[cfg(test)]
+                if let Some((load, tiling, at)) = q.denoiser_by_test.take() {
+                    ai.denoiser_by_test = Some(load);
+                    ai.tiling_by_test = Some(tiling);
+                    cache = Some(at);
+                }
+                #[cfg(test)]
+                if let Some(held) = q.others_by_test.take() {
+                    for (at, held) in [&mut people_ai, &mut set_ai, &mut masks_ai]
+                        .into_iter()
+                        .zip(held)
+                    {
+                        *at = held.then(|| fresh_ai(&test_store));
+                    }
                 }
                 #[cfg(test)]
                 if let Some(available) = q.available_by_test.take() {
@@ -674,7 +698,16 @@ pub(super) fn run(
                     q = lock.lock().expect("worker queue");
                     continue;
                 }
+                let at_rest = ahead::at_rest(
+                    [
+                        q.settling.is_some(),
+                        fills_due.is_some(),
+                        whole_due.is_some(),
+                    ],
+                    [&people_ai, &set_ai, &masks_ai],
+                );
                 let now = prefetch::Idle {
+                    at_rest,
                     landed,
                     open: base.as_ref(),
                     decode: input.as_ref().map_or(0, super::shelf::kept_bytes),
@@ -718,6 +751,16 @@ pub(super) fn run(
                             .as_ref()
                             .map(|w| (w.round, prefetch::keep(w, left_path.as_deref())))
                             .unwrap_or_default();
+                        // Whether the learned denoiser's network may run
+                        // for it, should its edit ask for one the disk
+                        // has no answer of: after the whole quiet, never
+                        // the short wait after a step.
+                        let next = q
+                            .neighbors
+                            .as_ref()
+                            .filter(|w| ahead::is_next(&n, w.heading));
+                        let run = next.is_some_and(|w| at_rest && idle >= w.quiet && w.may_run());
+                        let next = next.is_some();
                         q.doing = Some(("a neighbor's prefetch", Instant::now()));
                         drop(q);
                         let generation = landed;
@@ -779,14 +822,9 @@ pub(super) fn run(
                         // a base it skips as shelved among them.
                         shelf.bring_forward(&keep);
                         // The longest it runs between two asks.
-                        let asked_at = std::cell::Cell::new(Instant::now());
-                        let longest = std::cell::Cell::new(std::time::Duration::ZERO);
-                        let ran = || {
-                            let since = asked_at.replace(Instant::now()).elapsed();
-                            longest.set(longest.get().max(since));
-                        };
+                        let clock = ahead::StageClock::new();
                         let ahead = |facts: &crate::stages::Facts| {
-                            ran();
+                            clock.tick();
                             let q = lock.lock().expect("worker queue");
                             prefetch::with_window(
                                 prefetch::ahead(
@@ -801,20 +839,41 @@ pub(super) fn run(
                             )
                         };
                         let held = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            prefetch::prefetch(
-                                &ready,
-                                in_hand,
-                                &keep,
-                                shelf,
-                                &mut gpu,
-                                lenses.as_deref(),
-                                &ahead,
-                            )
+                            ai.shorts_apart(|ai| {
+                                let models = WorkerModels::new(ai, cache.as_ref(), &deliver, 0);
+                                let mut own = ahead::Own {
+                                    models,
+                                    run,
+                                    clock: &clock,
+                                };
+                                let learned: &mut dyn ahead::Denoises = &mut own;
+                                #[cfg(test)]
+                                let learned = match denoises_by_test.as_mut() {
+                                    Some(d) => {
+                                        d.may_run(run);
+                                        let d: &mut dyn ahead::Denoises = d.as_mut();
+                                        d
+                                    }
+                                    None => learned,
+                                };
+                                prefetch::prefetch_with(
+                                    &ready,
+                                    in_hand,
+                                    &keep,
+                                    shelf,
+                                    &mut gpu,
+                                    lenses.as_deref(),
+                                    learned,
+                                    &ahead,
+                                )
+                            })
                         }));
-                        ran();
+                        clock.tick();
                         match &held {
-                            Ok(Fetched::Landed) => longest_stage.ran(longest.get(), false),
-                            Ok(Fetched::Abandoned(..)) => longest_stage.ran(longest.get(), true),
+                            Ok(Fetched::Landed) => longest_stage.ran(clock.longest(), false),
+                            Ok(Fetched::Abandoned(..)) => {
+                                longest_stage.ran(clock.longest(), true);
+                            }
                             _ => {}
                         }
                         edited.set_prefetching(false);
@@ -837,7 +896,7 @@ pub(super) fn run(
                             // new one, and made under the old it would sit
                             // on the shelf past the drop, taking the room
                             // of the frame just left.
-                            Ok(Fetched::Abandoned(_, facts)) => {
+                            Ok(Fetched::Abandoned(stage, facts)) => {
                                 let moved =
                                     prefetch::moved_under(&q, &ready, &facts, lenses.as_deref());
                                 if moved {
@@ -850,7 +909,26 @@ pub(super) fn run(
                                     && let Some(waiting) = q.neighbors.as_mut()
                                     && Some(waiting.generation) == generation
                                 {
-                                    waiting.gave_way(n, round);
+                                    if stage != "learned denoiser" || !run {
+                                        waiting.gave_way(n, round);
+                                    } else if !waiting.run_cut(n, round) {
+                                        prefetch::note(format!(
+                                            "the next frame, {}, is not denoised ahead: \
+                                             cut off {} times",
+                                            file_label(&ready.path),
+                                            prefetch::CUTS_MOST
+                                        ));
+                                    }
+                                }
+                            }
+                            // The next frame's denoise is not on disk:
+                            // begun again to run the network, once the
+                            // others are made and the editor is at rest.
+                            Ok(Fetched::Undenoised(_)) if next && !run => {
+                                if let Some(waiting) = q.neighbors.as_mut()
+                                    && Some(waiting.generation) == generation
+                                {
+                                    waiting.run_at_rest(n, round);
                                 }
                             }
                             Ok(_) => {}
@@ -975,6 +1053,8 @@ pub(super) fn run(
             ),
             job => (job, None),
         };
+        // Its slider is held, whether or not it is made reduced.
+        let (under_slider, held_by) = (held_by.is_some(), held_by.flatten());
         // Whether the last of a drag's prints is what this one is to show.
         let mut print_up = false;
         if held_by.is_none()
@@ -1379,6 +1459,9 @@ pub(super) fn run(
                                     settings: set.settings.clone(),
                                     source: opened_path.clone(),
                                     metadata: metadata.clone(),
+                                    camera: input
+                                        .as_ref()
+                                        .and_then(|i| i.identity().2.camera.clone()),
                                     time_shift: frame.time_shift,
                                     said: (*frame.said).clone(),
                                 },
@@ -1696,7 +1779,7 @@ pub(super) fn run(
         if developing && let Some(b) = &background {
             b.hold(true);
         }
-        let mut blame = Blame::of(&job);
+        let mut blame = Blame::of(&job, opened_path.as_deref());
         // The file an open is for: one that panics before the file is
         // the worker's is a failed open of it, as one whose read fails.
         let opening = match &job {
@@ -2183,7 +2266,8 @@ pub(super) fn run(
                         f,
                         lenses.as_deref(),
                         gpu.is_some(),
-                    );
+                    )
+                    .under_slider(under_slider);
                     ai.lend_others(unified::lend_others([
                         &mut masks_ai,
                         &mut people_ai,
@@ -2737,7 +2821,12 @@ pub(super) fn run(
                                 provider: made.provider.map(|p| p.label()),
                                 seconds: made.seconds,
                             },
-                            Err(message) => Outcome::MaskFailed { key, message },
+                            Err(message) => Outcome::MaskFailed {
+                                key,
+                                shape,
+                                file: opened_path.clone(),
+                                message,
+                            },
                         }
                     }
                     Some(b) => {
@@ -2769,11 +2858,18 @@ pub(super) fn run(
                                     part: made.part,
                                 }
                             }
-                            Err(message) => Outcome::MaskFailed { key, message },
+                            Err(message) => Outcome::MaskFailed {
+                                key,
+                                shape,
+                                file: opened_path.clone(),
+                                message,
+                            },
                         }
                     }
                     None => Outcome::MaskFailed {
                         key,
+                        shape,
+                        file: opened_path.clone(),
                         message: "nothing developed yet".into(),
                     },
                 };
@@ -3365,8 +3461,8 @@ impl crate::walk::Hold for Settling<'_> {
 
     /// Nobody waits on the settle, and the window's frames (a pan over
     /// the first round's picture) share its queue.
-    fn budget(&self) -> std::time::Duration {
-        greycard_gpu::BACKGROUND_BUDGET
+    fn budget(&self) -> greycard_gpu::Budget {
+        greycard_gpu::Budget::BACKGROUND
     }
 }
 

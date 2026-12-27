@@ -681,12 +681,13 @@ pub trait Hold {
         false
     }
 
-    /// How long one of the sharpen's or the defringe's submissions may
-    /// run: the default's, or a walk nobody waits on (the settle) a
-    /// short one, so the window's frames queued behind it are drawn on
-    /// time.
-    fn budget(&self) -> std::time::Duration {
-        greycard_gpu::SUBMIT_BUDGET
+    /// How long one of the submissions of the ops a slider moves may run
+    /// (the denoise, the defringe, the local contrast, the dehaze, and
+    /// the sharpen): the default's, or for a walk nobody waits on (the settle)
+    /// or one made while a slider is held a short one, so the window's
+    /// frames queued behind it are drawn on time.
+    fn budget(&self) -> greycard_gpu::Budget {
+        greycard_gpu::Budget::DEFAULT
     }
 }
 
@@ -2152,7 +2153,7 @@ impl<T> Hold for UntilFilled<'_, T> {
         self.inner.keeps_device()
     }
 
-    fn budget(&self) -> std::time::Duration {
+    fn budget(&self) -> greycard_gpu::Budget {
         self.inner.budget()
     }
 }
@@ -4020,7 +4021,7 @@ fn device_run(
                 };
                 let terms = greycard_gpu::DenoiseTerms {
                     room: &room,
-                    budget: hold.budget(),
+                    budget: hold.budget().piece,
                     give_way: &|| hold.give_way_inside(stage),
                 };
                 ctx.denoise_profiled(
@@ -4070,7 +4071,7 @@ fn device_run(
             let (image, _) = ctx.defringe_within(
                 input,
                 options,
-                (hold.budget(), &|| hold.give_way_inside(stage)),
+                (hold.budget().piece, &|| hold.give_way_inside(stage)),
             )?;
             st.buf = Buf::Working(Arc::new(image));
             seconds.push(StageTime::since("defringe", On::Gpu, started));
@@ -4221,17 +4222,22 @@ fn device_run(
             Step::Op(Stage::LocalContrast(options)) => {
                 match texture.as_ref().filter(|_| j == last) {
                     Some(out) => {
-                        walked.detail = Some(ctx.local_contrast_to_viewport(
+                        walked.detail = Some(ctx.local_contrast_to_viewport_within(
                             &image,
                             options,
                             st.meta.clip_level,
                             out,
+                            hold.budget(),
                         )?);
                         written = Some(out.clone());
                     }
                     None => {
-                        let (out, stats) =
-                            ctx.local_contrast(&image, options, st.meta.clip_level)?;
+                        let (out, stats) = ctx.local_contrast_within(
+                            &image,
+                            options,
+                            st.meta.clip_level,
+                            hold.budget(),
+                        )?;
                         walked.detail = Some(stats);
                         image = Arc::new(out);
                         unchanged = None;
@@ -4260,17 +4266,22 @@ fn device_run(
                 // picture's model.
                 if let Some(guide) = st.taps.sharpen_guide.take() {
                     let guide = guide_on_device(&guide, ctx, &began, kept)?;
-                    let (dehazed, _) = ctx.dehaze(&guide, &model)?;
+                    let (dehazed, _) = ctx.dehaze_within(&guide, &model, hold.budget())?;
                     st.taps.sharpen_guide = Some(SharpenGuide::Device(Arc::new(dehazed)));
                     began = None;
                 }
                 match texture.as_ref().filter(|_| j == last) {
                     Some(out) => {
-                        walked.dehaze = Some(ctx.dehaze_to_viewport(&image, &model, out)?);
+                        walked.dehaze = Some(ctx.dehaze_to_viewport_within(
+                            &image,
+                            &model,
+                            out,
+                            hold.budget(),
+                        )?);
                         written = Some(out.clone());
                     }
                     None => {
-                        let (out, stats) = ctx.dehaze(&image, &model)?;
+                        let (out, stats) = ctx.dehaze_within(&image, &model, hold.budget())?;
                         walked.dehaze = Some(stats);
                         image = Arc::new(out);
                         unchanged = None;

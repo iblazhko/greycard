@@ -666,6 +666,163 @@ impl WorkerModels<'_> {
         Some(rgb)
     }
 
+    /// The disk cache's answer for `prepared` with nothing loaded: by
+    /// the tier's tiling, kept when its session was dropped to give the
+    /// card back, or, before this session has loaded it, as its last
+    /// load settled (`kept_runs`). Not there, what it was looked for by.
+    pub(super) fn on_disk(
+        &mut self,
+        model: &'static greycard_ai::Model,
+        prepared: &Prepared,
+    ) -> Result<Vec<f32>, LookedBy> {
+        self.denoise_steps.clear();
+        let Some(c) = self.cache else {
+            return Err(None);
+        };
+        let held = self.ai.denoiser_tiling(model);
+        let kept = held.or_else(|| {
+            let store = self.ai.store()?.clone();
+            let providers = self.ai.providers().to_vec();
+            c.kept_runs(&store, model, &providers)
+        });
+        let Some(rgb) = kept.and_then(|(t, r)| self.cached(c, model, t, r, prepared)) else {
+            return Err(kept);
+        };
+        if held.is_none() {
+            self.ai.denoiser_answered_unloaded(model);
+        }
+        Ok(rgb)
+    }
+
+    /// The learned denoiser `model` loaded, the provider it settled on
+    /// kept for the next process, and the disk cache read again where
+    /// the load settled on another key than the one tried (`kept`).
+    fn on_disk_loaded(
+        &mut self,
+        cache: &greycard_ai::DenoiseCache,
+        model: &'static greycard_ai::Model,
+        kept: LookedBy,
+        prepared: &Prepared,
+    ) -> Result<Option<Vec<f32>>, NoLearned> {
+        self.load_denoiser(model)?;
+        let provider = self.denoiser(model)?.provider();
+        cache.keep_runs(model, provider);
+        Ok(self
+            .ai
+            .denoiser_tiling(model)
+            .filter(|&now| kept.map(key_of) != Some(key_of(now)))
+            .and_then(|(tiling, runs)| self.cached(cache, model, tiling, runs, prepared)))
+    }
+
+    /// The network's run for a frame nobody waits on yet, which the disk
+    /// cache has no answer for (`kept`, what it was looked for by), its
+    /// answer kept there for the open that will: where the card has the
+    /// room as it stands ([`Ai::denoise_ahead_room`]), never on the CPU,
+    /// and never as the first load on this machine, whose compile of the
+    /// model can take many seconds and does not stop. Asks `stop` before
+    /// the load and before each tile, and stops for a merge and for the
+    /// remove's UNet being opened as well ([`ahead_stops`]); stopped,
+    /// nothing is kept. `near` hears how near its end it is
+    /// ([`super::ahead::Nearness`]). `held` is the process's word on runs
+    /// ahead ([`greycard_ai::runtime::HELD`]): a card lost in this one
+    /// ends them for the session, and puts no model off the card.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn denoise_ahead(
+        &mut self,
+        model: &'static greycard_ai::Model,
+        frame: &RawFrame,
+        prepared: &Prepared,
+        kept: LookedBy,
+        stop: &dyn Fn() -> bool,
+        near: &super::ahead::Nearness,
+        held: &greycard_ai::runtime::Held,
+    ) -> Result<Vec<f32>, NoLearned> {
+        if held.ahead_off() {
+            return Err(NoLearned::Failed(
+                "the card was lost in a run ahead this session".into(),
+            ));
+        }
+        near.begun();
+        let out = held.ahead(|| {
+            let open_s = self.ai.ahead_begins(model);
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                self.run_ahead(model, frame, prepared, kept, stop, near, held)
+            }));
+            self.ai.ahead_ends(open_s);
+            out.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        });
+        if let Err(NoLearned::Failed(why)) = &out
+            && greycard_ai::runtime::says_device_lost(why)
+        {
+            held.put_ahead_off("the card was lost in a run ahead");
+            self.ai.lost_ahead();
+        }
+        if out.is_ok() {
+            near.made();
+        }
+        out
+    }
+
+    /// [`Self::denoise_ahead`], inside its holds.
+    #[allow(clippy::too_many_arguments)]
+    fn run_ahead(
+        &mut self,
+        model: &'static greycard_ai::Model,
+        frame: &RawFrame,
+        prepared: &Prepared,
+        kept: LookedBy,
+        stop: &dyn Fn() -> bool,
+        near: &super::ahead::Nearness,
+        held: &greycard_ai::runtime::Held,
+    ) -> Result<Vec<f32>, NoLearned> {
+        let refused = |why: &str| Err(NoLearned::Failed(why.into()));
+        let Some(cache) = self.cache else {
+            return refused("no disk cache to keep it in");
+        };
+        let loaded = self.ai.denoiser_provider(model).or_else(|| {
+            let store = self.ai.store()?.clone();
+            let providers = self.ai.providers().to_vec();
+            cache.kept_provider(&store, model, &providers)
+        });
+        match loaded {
+            None => return refused("it has not run on this machine yet"),
+            Some(greycard_ai::Provider::Cpu) => return refused(AHEAD_ON_CPU),
+            Some(_) => {}
+        }
+        self.ai
+            .denoise_ahead_room(model)
+            .map_err(NoLearned::Short)?;
+        if ahead_stops(stop, held) {
+            return refused("stopped");
+        }
+        if let Some(rgb) = self.on_disk_loaded(cache, model, kept, prepared)? {
+            return Ok(rgb);
+        }
+        // The card asked again: the load took of it.
+        let on = self
+            .ai
+            .denoise_ahead_room(model)
+            .map_err(NoLearned::Short)?;
+        let denoiser = self.denoiser(model)?;
+        if denoiser.provider() == greycard_ai::Provider::Cpu {
+            return refused(AHEAD_ON_CPU);
+        }
+        let tiling = run_tiling(on, denoiser.tiling());
+        let tiles = prepared.pattern.as_ref().map_or(0, |pattern| {
+            denoiser.tiles(prepared.width, prepared.height, pattern, tiling)
+        });
+        near.tiles(tiles);
+        let stop = || {
+            near.tile();
+            ahead_stops(stop, held)
+        };
+        let (rgb, report) = network(frame, prepared, model, denoiser, Some(cache), tiling, &stop)
+            .map_err(|e| learned_failure(&e))?;
+        self.denoise_steps.extend(learned_step(&report));
+        self.learned = report;
+        Ok(rgb)
+    }
+
     /// The network's run for a frame the disk cache has no answer for,
     /// once the card has the room.
     fn denoise_run(
@@ -716,6 +873,24 @@ impl WorkerModels<'_> {
     }
 }
 
+/// What the disk cache was looked in by for a denoiser's answer: the
+/// tiling and what it ran on, or none where neither was known.
+pub(super) type LookedBy = Option<(greycard_ai::denoise::Tiling, greycard_ai::denoise::Runs)>;
+
+/// Whether a run ahead stops here: for what `stop` says has been asked,
+/// a merge, the remove's UNet open or being opened, or a model about to
+/// be ([`greycard_ai::runtime::Held::ahead_gives_way`]).
+pub(super) fn ahead_stops(stop: &dyn Fn() -> bool, held: &greycard_ai::runtime::Held) -> bool {
+    stop()
+        || crate::ai::merge_running()
+        || greycard_ai::remove::unet_open()
+        || held.ahead_unwanted()
+}
+
+/// Why the denoiser is not run ahead on the CPU: minutes of every core,
+/// for a frame nobody waits on.
+const AHEAD_ON_CPU: &str = "it runs on the CPU here";
+
 /// The network's run, or its answer read from the cache, as a step of
 /// the denoise.
 fn learned_step(report: &LearnedReport) -> Option<(std::borrow::Cow<'static, str>, f64)> {
@@ -761,36 +936,14 @@ impl crate::walk::Models for WorkerModels<'_> {
         if let Some(why) = &self.short {
             return Err(NoLearned::Short(why.clone()));
         }
-        let cache = self.cache;
-        self.denoise_steps.clear();
-        // The disk cache by the tier's tiling, kept when its session was
-        // dropped to give the card back, or, before this session has
-        // loaded it, as its last load settled (`kept_runs`): a hit
-        // loads nothing.
-        let Some(c) = cache else {
-            return self.denoise_run(model, frame, prepared, stop);
+        // A hit loads nothing.
+        let kept = match self.on_disk(model, prepared) {
+            Ok(rgb) => return Ok(rgb),
+            Err(kept) => kept,
         };
-        let held = self.ai.denoiser_tiling(model);
-        let kept = held.or_else(|| {
-            let store = self.ai.store()?.clone();
-            let providers = self.ai.providers().to_vec();
-            c.kept_runs(&store, model, &providers)
-        });
-        if let Some(rgb) = kept.and_then(|(t, r)| self.cached(c, model, t, r, prepared)) {
-            if held.is_none() {
-                self.ai.denoiser_answered_unloaded(model);
-            }
-            return Ok(rgb);
-        }
-        // Missed, or nothing to read by: loaded, the provider it settled
-        // on kept for the next process, and read again where the load
-        // settled on another key than the one tried.
-        self.load_denoiser(model)?;
-        let provider = self.denoiser(model)?.provider();
-        c.keep_runs(model, provider);
-        if let Some((tiling, runs)) = self.ai.denoiser_tiling(model)
-            && kept.map(key_of) != Some(key_of((tiling, runs)))
-            && let Some(rgb) = self.cached(c, model, tiling, runs, prepared)
+        // Missed, or nothing to read by.
+        if let Some(c) = self.cache
+            && let Some(rgb) = self.on_disk_loaded(c, model, kept, prepared)?
         {
             return Ok(rgb);
         }

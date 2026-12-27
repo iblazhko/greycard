@@ -1509,6 +1509,8 @@ impl Exif {
     /// [`Shot::summary`] and the lens lookup.
     pub fn shot(&self) -> Shot {
         Shot {
+            // The index keeps the tidied names alone.
+            camera: None,
             lens_make: None,
             lens_model: self.lens.clone(),
             focal_length: self.focal.map(|v| v as f32),

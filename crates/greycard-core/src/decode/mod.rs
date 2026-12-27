@@ -849,7 +849,11 @@ pub fn owns_short_names<P: AsRef<Path>>(raw: &Path, names: impl IntoIterator<Ite
 /// [`short_names`] over `raw`'s folder as it is now; [`ShortNames::Alone`]
 /// for a folder that will not read.
 pub fn short_names_on_disk(raw: &Path) -> ShortNames {
-    let Some(names) = raw.parent().and_then(|d| crate::kept::names_in(d).ok()) else {
+    let names = raw
+        .parent()
+        .zip(raw.file_name())
+        .and_then(|(dir, name)| crate::kept::same_stem_in(dir, name).ok());
+    let Some(names) = names else {
         return ShortNames::Alone;
     };
     short_names(raw, names.into_iter().map(std::path::PathBuf::from))
@@ -1066,14 +1070,16 @@ pub fn maps_under(dir: &Path) -> u64 {
 }
 
 /// The orientation tag a file carries, raw or picture, without
-/// decoding a pixel of it. A raw's is its probe's, read from its ends
-/// where its format allows ([`probe_ends_path`]) and never mapped: the
-/// tag the stance reads, from the same metadata, at a fraction of the
-/// bytes. A picture's, or a file named as neither, is the stance's.
+/// decoding a pixel of it. A raw's is its probe's, read from the pieces
+/// of the file its metadata is in ([`probe_pieces_counted`]) and never
+/// mapped: the tag the stance reads, from the same metadata, at a
+/// fraction of the bytes, the whole file read only where the pieces do
+/// not give it. A picture's, or a file named as neither, is the
+/// stance's.
 pub fn orientation_path(path: impl AsRef<Path>) -> Result<Orientation> {
     let path = path.as_ref();
     if is_raw_path(path) && !crate::picture::is_picture_path(path) {
-        return Ok(probe_ends_path(path)?.orientation);
+        return Ok(probe_pieces_counted(path)?.0.orientation);
     }
     Ok(stance_path(path)?.orientation)
 }

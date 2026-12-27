@@ -1016,6 +1016,37 @@ impl Worker {
         cv.notify_one();
     }
 
+    /// The learned denoiser the neighbors' prefetches ask from now on.
+    #[cfg(test)]
+    pub(super) fn denoises_by_test(&self, learned: Box<dyn super::DenoisesByTest>) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").denoises_by_test = Some(learned);
+        cv.notify_one();
+    }
+
+    /// The learned denoiser the open frame's models load from now on, at
+    /// `tiling`, and the disk cache.
+    #[cfg(test)]
+    pub(super) fn denoiser_by_test(
+        &self,
+        load: crate::ai::DenoiserByTest,
+        tiling: greycard_ai::denoise::Tiling,
+        cache: greycard_ai::DenoiseCache,
+    ) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").denoiser_by_test = Some((load, tiling, cache));
+        cv.notify_one();
+    }
+
+    /// The worker's other models held or let go: those of a person looked
+    /// for, of a set, and of the masks of frames not open.
+    #[cfg(test)]
+    pub(super) fn others_by_test(&self, held: [bool; 3]) {
+        let (lock, cv) = &*self.queue;
+        lock.lock().expect("worker queue").others_by_test = Some(held);
+        cv.notify_one();
+    }
+
     /// Bytes of the card held by the test's window, taken off the
     /// test's free figure at every read.
     #[cfg(test)]

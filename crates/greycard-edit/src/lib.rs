@@ -240,10 +240,12 @@ pub const VERSION: u32 = 10;
 /// polynomial followed a smooth sky's votes and drew fringes; and votes
 /// that fit no lens correct nothing; and Highlights, Midtones, and
 /// Shadows read a pixel beside an edge as its own side of it, where a
-/// sky glowed along a dark ridge, 2026-12-24. A picture whose
-/// aberration is not measured on a Bayer mosaic, and whose edit leaves
-/// Highlights, Midtones, Shadows, and Whites at zero, globally and in
-/// every mask, renders as at 17.
+/// sky glowed along a dark ridge, 2026-12-24; and a mask's Refine edge
+/// leaves out the Exposure of a Light section switched off, 2026-12-26.
+/// A picture whose aberration is not measured on a Bayer mosaic, and
+/// whose edit leaves Highlights, Midtones, Shadows, and Whites at zero,
+/// globally and in every mask, and has no refined mask under a Light
+/// section off with an Exposure set, renders as at 17.
 pub const PROCESS: u32 = 18;
 
 /// The process a state the user makes now takes: [`PROCESS`], or in a
