@@ -418,14 +418,23 @@ pub(crate) fn film_light_when_due(st: &mut State, app: &App, worker: &Worker, pa
         return;
     }
     st.develop.edit = panel.clone();
-    // In full: a reduction still said is another slider's, let go.
+    // In full: a reduction still said is another slider's, let go, and
+    // so is its pause.
     st.develop.held_reduced.by = None;
+    st.develop.held_reduced.paused = false;
     moving(worker, Shown::After(st.develop.generation));
     if in_flight(st) {
         st.develop.live = Some((st.develop.generation, true));
     } else {
         st.develop.film_mask_landed = false;
-        send_develop(st, app, worker);
+        // Along a slider's drag in short submissions, as any held
+        // slider's develop.
+        let how = if app.global::<crate::SliderHold>().get_held() {
+            Sending::Held(None)
+        } else {
+            Sending::Whole
+        };
+        send_develop_as(st, app, worker, how);
     }
 }
 

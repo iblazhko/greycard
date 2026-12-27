@@ -3696,3 +3696,58 @@ fn a_masks_light_under_a_film_prints_it_again() {
     due(&panel);
     assert_eq!(generation(), before + 3);
 }
+
+/// A mask's light moved by a held slider under a film is sent as any
+/// held slider's develop, the first and the one that waited, though an
+/// earlier drag was left at its pause; let go, or moved by anything
+/// else, as a develop.
+#[test]
+fn a_masks_light_dragged_under_a_film_is_sent_as_a_held_slider_s() {
+    let (app, state, worker, _) = held_setup(1);
+    let slot = || worker.slot_by_test().map(|(kind, at, _)| (kind, at));
+    // The open taken, or a develop would fold into it; from then on what
+    // is sent stays in the slot.
+    let began = std::time::Instant::now();
+    while slot().is_some() {
+        assert!(began.elapsed().as_secs() < 60, "the open is taken");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(worker.stop(), "what is sent stays in the slot");
+    let mut panel = state.borrow().develop.edit.clone();
+    panel.film.enabled = true;
+    panel.film.negative = "n".into();
+    panel.film.paper = "p".into();
+    panel.adjustments.push(greycard_edit::Adjustment {
+        id: 1,
+        mask: greycard_edit::Mask {
+            components: vec![greycard_edit::mask::Component::default()],
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    {
+        let mut st = state.borrow_mut();
+        st.develop.drawn_kind = crate::finish::Source::Film(Default::default());
+        st.develop.live = None;
+        st.develop.held_reduced.paused = true;
+    }
+    let before = state.borrow().develop.generation;
+    let mut to = |exposure: f32| {
+        panel.adjustments[0].look.light.exposure = exposure;
+        film_light_when_due(&mut state.borrow_mut(), &app, &worker, &panel);
+    };
+    let hold = app.global::<crate::SliderHold>();
+    hold.set_held(true);
+    to(-0.5);
+    assert_eq!(slot(), Some(("held", before + 1)));
+    to(-1.0);
+    develop_answered(&mut state.borrow_mut(), &app);
+    assert_eq!(slot(), Some(("held", before + 2)), "the one waiting");
+    to(-1.5);
+    hold.set_held(false);
+    slider_released(&mut state.borrow_mut(), &app, &worker);
+    assert_eq!(slot(), Some(("develop", before + 3)), "let go");
+    develop_answered(&mut state.borrow_mut(), &app);
+    to(-2.0);
+    assert_eq!(slot(), Some(("develop", before + 4)), "none held");
+}
