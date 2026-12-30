@@ -1018,6 +1018,38 @@ fn a_held_print_takes_the_masks_light() {
     assert!(same(&open.full(&left(0.7)), &plain.full(&left(0.7))));
 }
 
+/// What Auto reads under a held print is the scene from before the
+/// masks' light, as under the whole one.
+#[test]
+fn a_held_print_keeps_the_scene_before_the_masks_light() {
+    let Some(mut open) = Open::new("what Auto reads under a held print") else {
+        return;
+    };
+    let bare = printed(0.2);
+    let mut masked = bare.clone();
+    let mut a = range_mask();
+    a.mask.components[0].shape = greycard_edit::mask::Shape::Linear {
+        from: [0.0, 8.0],
+        to: [0.0, 9.0],
+        curvature: 0.0,
+    };
+    a.look = Default::default();
+    a.look.light.exposure = -1.35;
+    masked.adjustments = vec![a];
+    assert!(may_reduce_held(&masked) && masked.film_light().is_some());
+    let mut read = |edit: &Edit| {
+        open.full(edit);
+        let Held::Made(outcome) = open.try_held(edit, 2, &NoHold) else {
+            panic!("a held print");
+        };
+        let Outcome::Developed { guide, .. } = *outcome else {
+            panic!("a picture");
+        };
+        guide.before_film.clone().expect("the scene printed")
+    };
+    assert!(read(&masked) == read(&bare));
+}
+
 /// A picture of a frame `full` as the viewport draws it at `zoom`, its
 /// green: `im` whole or reduced by a whole factor, read by bilinear taps,
 /// as many a side as a view pixel covers of the whole frame's, four at

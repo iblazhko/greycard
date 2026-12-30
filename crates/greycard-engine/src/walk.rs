@@ -37,7 +37,7 @@ use greycard_edit::retouch::{Patch, Retouch};
 use greycard_edit::{DetailWants, WhiteShift};
 use greycard_gpu::wgpu;
 use greycard_render::detail::DetailPlanes;
-use greycard_render::finish::{BeforeFilm, Guide, Source, guide_plane};
+use greycard_render::finish::{BeforeFilm, Guide, PrintedOn, Source, guide_plane};
 
 use crate::highlight_fill::{Filled, KeptFill, StandIn};
 use crate::stages::{Delta, Facts, Fills, Keep, Masks, Purpose, Stage, Step, Steps, Tap, quarters};
@@ -1311,6 +1311,7 @@ impl Kept {
                 },
                 taps: p.taps.clone(),
                 retouch: None,
+                unlit: None,
                 ran: p.ran.clone(),
                 settings,
             },
@@ -2158,6 +2159,9 @@ struct Carried {
     meta: Meta,
     taps: Taps,
     retouch: Option<Applied>,
+    /// The scene from before the film's light ([`film_light_op`]), which
+    /// Auto reads: none where the film took no such light.
+    unlit: Option<BeforeFilm>,
     /// What the stages before the walk's start measured.
     ran: Ran,
     /// The prepare's settings, which the demosaic, the denoise, and
@@ -2584,6 +2588,7 @@ fn start(
                 meta: p.meta.clone(),
                 taps,
                 retouch: p.retouch.clone(),
+                unlit: None,
                 ran: p.ran.clone(),
                 settings,
             },
@@ -2659,6 +2664,7 @@ fn start(
             meta,
             taps: Taps::default(),
             retouch: None,
+            unlit: None,
             ran: Ran::default(),
             settings: DevelopSettings::default(),
         },
@@ -3199,7 +3205,8 @@ fn run_end(steps: &Steps, plan: &[Place], i: usize) -> usize {
 /// The film's light `stage` on the picture in hand: its masks' Detail,
 /// Exposure, and white balance and its vignette, each mask's weight read as the
 /// finish reads it (`export::render`), its range shapes and its Refine
-/// edge from the picture before the Detail section. The learned masks'
+/// edge from the picture before the Detail section. The scene Auto reads
+/// is taken before any of it ([`scene_printed`]). The learned masks'
 /// rasters, where an export had them made for it.
 fn film_light_op(
     stage: &crate::stages::FilmLightStage,
@@ -3213,6 +3220,7 @@ fn film_light_op(
         unreachable!("the film reads a picture in memory")
     };
     let image = image.clone();
+    st.unlit = Some(BeforeFilm::of(&image, st.meta.source, PrintedOn::default()));
     // The learned shapes' rasters and the depth map, had as the walk's
     // purpose has its masks: a kept point's tap may be another purpose's.
     let learned = light
@@ -3305,6 +3313,23 @@ fn film_light_op(
     );
     st.buf = Buf::Working(Arc::new(lit));
     made.then_some(rasters)
+}
+
+/// The scene `stage` prints, as Auto reads it: `unlit`, from before the
+/// masks' light and the vignette, or `image`, the film's own input, where
+/// it took neither. So Auto finds what it finds with Film off.
+fn scene_printed(
+    unlit: Option<&BeforeFilm>,
+    image: &WorkingImage,
+    source: Source,
+    stage: &crate::film::FilmStage,
+) -> BeforeFilm {
+    match unlit {
+        // Lent, not taken: a film the device failed prints again on the
+        // CPU.
+        Some(unlit) => unlit.clone().printed_on(stage.stock()),
+        None => BeforeFilm::of(image, source, stage.stock()),
+    }
 }
 
 /// The highlight fill's step `stage`, the last of `through`, the walk's
@@ -4074,7 +4099,7 @@ fn cpu_op(
                 Some(_) => None,
             };
             let stage = quick.as_ref().unwrap_or(stage);
-            let before = BeforeFilm::of(&image, st.meta.source, stage.stock());
+            let before = scene_printed(st.unlit.as_ref(), &image, st.meta.source, stage);
             match crate::film::apply(image, stage, &give_way).map_err(failed)? {
                 crate::film::Applied::Printed(print, read) => {
                     // The regions stay the scene's, placed on the print.
@@ -4425,7 +4450,7 @@ fn device_run(
                     }
                     _ => (
                         Arc::new(ctx.upload(input)?),
-                        BeforeFilm::of(input, st.meta.source, stage.stock()),
+                        scene_printed(st.unlit.as_ref(), input, st.meta.source, stage),
                     ),
                 };
                 kept.film_scene = Some((input.clone(), scene.clone(), before.clone()));
@@ -4444,7 +4469,7 @@ fn device_run(
                 places.push(Place::Gpu);
                 return Ok(());
             }
-            let before = BeforeFilm::of(input, st.meta.source, stage.stock());
+            let before = scene_printed(st.unlit.as_ref(), input, st.meta.source, stage);
             // The viewport's print is left on the device as it is drawn,
             // and read back for what the guide measures of it.
             let shown = walked.sharpen_mask.is_none()
@@ -6970,6 +6995,130 @@ pub(crate) mod tests {
             let d = apart(&picture(&walked), &darker);
             assert!(d < 0.02, "with a device: {d}");
         }
+    }
+
+    /// `on` with a mask over the whole picture, of `look`.
+    fn with_whole_mask(on: &Edit, look: greycard_edit::Look) -> Edit {
+        use greycard_edit::mask::{Component, Shape};
+        let mut e = on.clone();
+        e.adjustments.push(greycard_edit::Adjustment {
+            id: 1,
+            mask: greycard_edit::Mask {
+                components: vec![Component {
+                    shape: Shape::Linear {
+                        from: [0.0, 8.0],
+                        to: [0.0, 9.0],
+                        curvature: 0.0,
+                    },
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            look,
+            ..Default::default()
+        });
+        e
+    }
+
+    /// Auto reads the scene from before the masks' light and the
+    /// vignette, as it does with Film off: a mask's Exposure or white
+    /// balance, or a vignette, changes the print and leaves what Auto
+    /// reads as it was, on the CPU and with a device.
+    #[test]
+    fn auto_reads_the_scene_before_the_masks_light() {
+        let input = Input::Raw(frame());
+        let on = film_edit();
+        let mut dark = greycard_edit::Look::default();
+        dark.light.exposure = -1.35;
+        let mut warm = greycard_edit::Look::default();
+        warm.white_balance = greycard_edit::LocalWhite::Relative {
+            mired: 60.0,
+            tint: 0.0,
+        };
+        let mut cornered = on.clone();
+        cornered.vignette.enabled = true;
+        cornered.vignette.amount = -2.0;
+        let lit = [
+            ("a mask's Exposure", with_whole_mask(&on, dark)),
+            ("a warm mask", with_whole_mask(&on, warm)),
+            ("a vignette", cornered),
+        ];
+        let read = |w: &Walked| {
+            let guide = w.taps.guide.as_ref().expect("a guide plane");
+            guide.before_film.clone().expect("the scene printed")
+        };
+        let export = Purpose::Export(Box::default());
+        let bare = walk_cpu(&on, &export, &input, 0, &mut Kept::new());
+        let mut off = on.clone();
+        off.film.enabled = false;
+        let off = walk_cpu(&off, &export, &input, 0, &mut Kept::new());
+        let scene = BeforeFilm::of(&picture(&off), off.meta.source, PrintedOn::default());
+        assert_eq!(read(&bare).grid(), scene.grid(), "as with Film off");
+        for (what, edit) in &lit {
+            assert!(edit.film_light().is_some(), "{what} is the film's");
+            let walked = walk_cpu(edit, &export, &input, 0, &mut Kept::new());
+            assert_ne!(picture(&walked).data, picture(&bare).data, "{what}");
+            assert!(read(&walked) == read(&bare), "{what} moved what Auto reads");
+        }
+
+        let Some(mut gpu) = device() else {
+            return;
+        };
+        for p in [&export, &Purpose::Viewport] {
+            let mut go = |edit: &Edit| {
+                let steps = stages::stages(edit, p, &input.facts(0), None);
+                let lent = plan(&steps, p, true);
+                let walked = walk(
+                    &steps,
+                    &lent,
+                    &input,
+                    &mut Kept::new(),
+                    &mut NoModels,
+                    &mut gpu,
+                    &NoHold,
+                )
+                .expect("the walk with a device");
+                read(&walked)
+            };
+            let bare = go(&on);
+            for (what, edit) in &lit {
+                assert!(go(edit) == bare, "{what} with a device");
+            }
+        }
+    }
+
+    /// Auto white balance under a film finds the white it finds with no
+    /// mask, a warm mask over the picture or not.
+    #[test]
+    fn auto_white_balance_leaves_a_warm_mask_out() {
+        let input = Input::Raw(frame());
+        let on = film_edit();
+        let mut warm = greycard_edit::Look::default();
+        warm.white_balance = greycard_edit::LocalWhite::Relative {
+            mired: 60.0,
+            tint: 0.0,
+        };
+        let export = Purpose::Export(Box::default());
+        let found = |edit: &Edit| {
+            let walked = walk_cpu(edit, &export, &input, 0, &mut Kept::new());
+            let guide = walked.taps.guide.as_ref().expect("a guide plane");
+            let before = guide.before_film.as_ref().expect("the scene printed");
+            let (grid, across) = before.grid();
+            let wb = walked.meta.white.as_ref().expect("a raw's white");
+            let base = crate::worker::WhiteBase::from(wb, walked.meta.clip_level);
+            // As shot, so the camera's white is the develop's.
+            greycard_core::color::auto_neutral(
+                grid,
+                across,
+                base.gains,
+                base.matrix,
+                base.clip,
+                base.gains,
+            )
+        };
+        let bare = found(&on);
+        assert!(bare.is_some(), "enough of the picture to read");
+        assert_eq!(found(&with_whole_mask(&on, warm)), bare);
     }
 
     /// A mask's Detail is the film's to take: over the whole picture it
