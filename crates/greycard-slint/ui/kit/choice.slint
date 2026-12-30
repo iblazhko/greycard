@@ -29,6 +29,11 @@ export component IconChoice inherits Rectangle {
     in property <string> name;
     /// What the button says, muted, with nothing chosen.
     in property <string> empty;
+    /// More of the current option than its words say, at the pointer
+    /// once it rests on the button; none while the list is open, which
+    /// would lie over it. `tip-on-sheet` for a picker on a sheet.
+    in property <string> tip;
+    in property <bool> tip-on-sheet: false;
     callback selected(string);
     /// Chosen by place rather than by value, for a list whose words are
     /// all it has (presets, languages): `current-index` is the choice,
@@ -125,6 +130,7 @@ export component IconChoice inherits Rectangle {
     accessible-role: combobox;
     accessible-label: root.name;
     accessible-value: root.words;
+    accessible-description: root.tip;
     accessible-action-default => {
         if (root.enabled) { root.open(); }
     }
@@ -174,6 +180,8 @@ export component IconChoice inherits Rectangle {
     }
     ta := TipArea {
         enabled: root.enabled;
+        words: list.is-open ? "" : root.tip;
+        on-sheet: root.tip-on-sheet;
         mouse-cursor: MouseCursor.pointer;
         clicked => {
             Typing.close-all();

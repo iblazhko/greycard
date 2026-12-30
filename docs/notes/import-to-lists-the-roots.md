@@ -19,6 +19,14 @@ says where it is as well, as "Library (~/Pictures/Workspace)": the
 folder it is in, or its whole path when the user gave it a name that
 is not its folder's.
 
+**The whole path.** The menu is narrower than many paths, so the
+closed list may cut the choice short, and a root's name does not say
+where it is. Resting the pointer on it shows the whole path, from `~`
+where it can be. The window hides hover text while a menu is up, so
+that words from under the menu do not show over it. A control on the
+menu now marks its own as such, and those are drawn. The open list has
+none: it is drawn above the window's hover text, which it would cover.
+
 **What is listed.** Archives are left out, because they are where
 backups go, not where a card's frames land; one can still be chosen
 as a folder. An offline root is listed, and picking it says the

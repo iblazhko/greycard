@@ -348,6 +348,7 @@ fn show_destinations(st: &State, app: &App) {
         app.set_import_to_icons(ModelRc::new(VecModel::from(icons)));
     }
     app.set_import_to_index(chosen.map_or(-1, |i| i as i32));
+    app.set_import_to_tip(to.map(|to| tilde(to)).unwrap_or_default().into());
 }
 
 /// A root whose name another has too, with where it is: the folder it
@@ -3168,6 +3169,7 @@ mod tests {
         asked_with(&state, &app, Some(folder.clone()));
         let shown = ["~", "Pictures", "Workspace", "Temp"].join(std::path::MAIN_SEPARATOR_STR);
         assert_eq!(to_names(&app), [&shown, "Choose..."]);
+        assert_eq!(app.get_import_to_tip(), shown.as_str());
         let path = app.get_import_to_paths().row_data(0).unwrap();
         assert_eq!(PathBuf::from(path.as_str()), folder);
     }
@@ -3271,6 +3273,39 @@ mod tests {
         assert_eq!(to_said(&app), format!("Shoots ({})", tilde(&dir.join("b"))));
         pick_to(&app, &[slint::platform::Key::UpArrow]);
         assert_eq!(state.borrow().import.destination, Some(a));
+    }
+
+    /// The pointer at rest on To's picker has the whole path of the
+    /// folder chosen, a root's too, drawn over the sheet; none while
+    /// the list is open, and none left behind when the sheet closes.
+    #[test]
+    fn to_says_the_whole_path_at_the_pointer() {
+        use crate::testing::{click, press, rest_on_id, settle};
+        let app = crate::testing::window(0);
+        let (state, _worker) = crate::testing::state_for(&app, Vec::new());
+        let dir = rooted(&state, "import-to-tip", &["Library", "Inbox"]);
+        asked_with(&state, &app, Some(dir.join("Library")));
+        let rest = || rest_on_id(&app, "ImportSheet::to-choice");
+        // The window keeps the words of what a sheet covers undrawn,
+        // so the text alone does not say they show.
+        let drawn = || {
+            i_slint_backend_testing::ElementHandle::find_by_element_id(&app, "App::tip-box").count()
+        };
+        assert_eq!((app.get_tip_text().as_str(), drawn()), ("", 0));
+        let (x, y) = rest();
+        assert_eq!(app.get_tip_text(), tilde(&dir.join("Library")));
+        assert_eq!(drawn(), 1);
+        click(&app, x, y);
+        rest();
+        assert_eq!(app.get_tip_text(), "", "the list is open");
+        press(&app, slint::platform::Key::DownArrow);
+        press(&app, slint::platform::Key::Return);
+        settle(&app);
+        rest();
+        assert_eq!(app.get_tip_text(), tilde(&dir.join("Inbox")));
+        app.set_import_open(false);
+        slint::platform::update_timers_and_animations();
+        assert_eq!((app.get_tip_text().as_str(), drawn()), ("", 0));
     }
 
     /// A pick takes the folder of the row drawn, though the roots have
