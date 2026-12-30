@@ -7030,10 +7030,12 @@ pub(crate) mod tests {
         let on = film_edit();
         let mut dark = greycard_edit::Look::default();
         dark.light.exposure = -1.35;
-        let mut warm = greycard_edit::Look::default();
-        warm.white_balance = greycard_edit::LocalWhite::Relative {
-            mired: 60.0,
-            tint: 0.0,
+        let warm = greycard_edit::Look {
+            white_balance: greycard_edit::LocalWhite::Relative {
+                mired: 60.0,
+                tint: 0.0,
+            },
+            ..Default::default()
         };
         let mut cornered = on.clone();
         cornered.vignette.enabled = true;
@@ -7093,10 +7095,12 @@ pub(crate) mod tests {
     fn auto_white_balance_leaves_a_warm_mask_out() {
         let input = Input::Raw(frame());
         let on = film_edit();
-        let mut warm = greycard_edit::Look::default();
-        warm.white_balance = greycard_edit::LocalWhite::Relative {
-            mired: 60.0,
-            tint: 0.0,
+        let warm = greycard_edit::Look {
+            white_balance: greycard_edit::LocalWhite::Relative {
+                mired: 60.0,
+                tint: 0.0,
+            },
+            ..Default::default()
         };
         let export = Purpose::Export(Box::default());
         let found = |edit: &Edit| {
