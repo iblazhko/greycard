@@ -1,4 +1,4 @@
-# Mimizan's search and factors, four sets at a time
+# §1143. Mimizan's search and factors, four sets at a time (2026-12-30)
 
 Mimizan's search for the prior (§927) tries one prior after another. For
 each it builds the 36x36 covariance of every set of bins it looks at,

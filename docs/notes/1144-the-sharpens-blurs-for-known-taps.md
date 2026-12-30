@@ -1,4 +1,4 @@
-# The sharpen's blurs for a known number of taps
+# §1144. The sharpen's blurs for a known number of taps (2026-12-30)
 
 The CPU sharpen's Richardson-Lucy iterations spend most of their time in
 two small loops of `develop/sharpen.rs`: `blur_rows` and `blur_columns`,

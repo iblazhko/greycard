@@ -552,6 +552,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] The brush Size sliders (Heal, Clone, and the mask brushes)
       logarithmic, so small sizes get more of the travel (issue 54,
       2026-12-28)
+- [ ] Sensor dust found and shown as circles on the picture, a
+      Sensitivity slider choosing how many, then healed in one history
+      step; the detection first, then the interface (issue 1178,
+      2026-12-30; yzukerman builds it)
 
 ### Library, sidecars, culling, and search
 
@@ -3191,6 +3195,12 @@ What a landing or a review left behind, too fine to plan from alone. Read a them
       frame's denoise ahead of time does not run on shared memory; the
       models' peaks are one RTX 5070 Ti's, with no margin for Core ML or
       integrated GPUs, and want measuring on a Mac
+- [ ] The trash in batches on macOS (§1149), what is left: never run on
+      a Mac, so time 1, 10, and 30 frames on an external drive, and if
+      Finder's time is by the file a batch of 32 can pass the two-minute
+      Apple event limit and the status would name frames that then go:
+      shrink the batch or size it by the last call's time; the archive's
+      Remove rejects still goes one entry at a time (issue 1221)
 
 ### Platforms, packaging, and code health
 

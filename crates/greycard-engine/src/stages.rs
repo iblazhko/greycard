@@ -798,7 +798,7 @@ impl Stage {
     /// Whether the stage has a device version a plan can place on the
     /// GPU: the CA, the profiled denoise, the lens when it moves a
     /// pixel, the defringe, the lens blur, the local contrast, the
-    /// dehaze, the effects, and the sharpen.
+    /// dehaze, the effects, the film, and the sharpen.
     pub fn device(&self) -> bool {
         match self {
             Stage::Ca(_)

@@ -1350,6 +1350,22 @@ impl PictureDecoder<'_> {
         self.beside(u64::from(w) * u64::from(h) * 3)
     }
 
+    /// [`Self::beside`] what [`ToSrgb::rgb8`] makes of the picture: its
+    /// 8-bit RGB and, for samples not sRGB's, a copy in RGB at their own
+    /// depth, but for RGB floats, which are read where they are.
+    pub fn beside_srgb8(&self, to_srgb: &ToSrgb) -> Result<()> {
+        use image::ColorType::{Rgb32F, Rgba32F};
+        let (w, h) = self.dimensions();
+        let color = self.color_type();
+        let copy = match color {
+            Rgb32F => 0,
+            Rgba32F => 12,
+            _ if to_srgb.is_srgb() => 0,
+            _ => 3 * u64::from(color.bytes_per_pixel() / color.channel_count().max(1)),
+        };
+        self.beside(u64::from(w) * u64::from(h) * (copy + 3))
+    }
+
     fn asked(&self, count: u64) -> Asked {
         Asked {
             kind: self.kind,
