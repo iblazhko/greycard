@@ -3259,21 +3259,30 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
                     // Under the floor the hue is the pixel's noise, and
                     // the window would not take it in anyway: say so.
                     let floor = app.get_range_chroma();
-                    app.set_status(if s.chroma() < floor {
+                    let said = if s.chroma() < floor {
                         tr!(
                             "that color is nearly grey (chroma {chroma}, under the floor's {floor}): lower Chroma to take it in",
                             chroma = format!("{:.1}", s.chroma() * 100.0),
                             floor = format!("{:.1}", floor * 100.0)
                         )
-                        .into()
                     } else {
-                        "".into()
-                    });
+                        String::new()
+                    };
+                    // With Film on its develop follows, sent at once so
+                    // that it carries the word: its landing would take
+                    // it off the line.
+                    let develops = dropper_develops(&st, "Range");
+                    st.develop.send_now = develops;
                     drop(st);
-                    let status = app.get_status();
-                    app.invoke_stop_placing();
-                    app.set_status(status);
                     app.invoke_view_changed();
+                    app.invoke_stop_placing();
+                    app.set_status(said.as_str().into());
+                    if develops && !said.is_empty() {
+                        crate::panel::plate::stash(
+                            &mut state.borrow_mut(),
+                            crate::panel::plate::Said::Stays(said),
+                        );
+                    }
                 }
                 "Mixer" => {
                     let picked = pick_stages(&mut st, &app, px);

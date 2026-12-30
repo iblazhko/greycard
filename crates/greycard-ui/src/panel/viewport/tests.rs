@@ -5329,6 +5329,155 @@ fn the_color_masks_dropper_reads_the_scene_under_a_film() {
     assert!(generation() > asked, "the film's develop");
 }
 
+/// A Color mask with Film on, its shape just added and its dropper in
+/// hand, the develop with the film off landed.
+fn a_color_shape_under_a_film(app: &App, state: &Rc<Shared>) {
+    app.set_film_enabled(true);
+    app.invoke_develop_changed();
+    rested(app, state);
+    app.invoke_add_shape("Color".into(), "Add".into());
+    assert_eq!(app.get_picking(), "Range");
+    rested(app, state);
+    assert!(!film_sent(app, state), "the film is off while picking");
+}
+
+/// The debounce over, and what it sent landed.
+fn rested(app: &App, state: &Rc<Shared>) {
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(
+        crate::panel::edit::DEBOUNCE_MS + 50,
+    ));
+    crate::testing::land_develop(
+        app,
+        state,
+        crate::worker::LearnedReport::Off,
+        crate::worker::FillReport::default(),
+    );
+    crate::panel::startup::land_pending(&mut state.borrow_mut(), app);
+}
+
+/// Whether a develop sent now has the film on.
+fn film_sent(app: &App, state: &Rc<Shared>) -> bool {
+    crate::panel::edit::edit_to_develop(app, &state.borrow().develop.edit)
+        .film
+        .enabled
+}
+
+/// The Color mask's dropper goes down with what it was picking for, and
+/// the film comes back: the shape undone or deleted, another shape
+/// chosen, or the mask deleted.
+#[test]
+fn the_color_masks_dropper_goes_with_its_shape() {
+    let routes: [(&str, fn(&App)); 4] = [
+        ("undone", |app| app.invoke_undo()),
+        ("the shape deleted", |app| app.invoke_delete_shape_at(1)),
+        ("another shape chosen", |app| {
+            app.invoke_component_changed(0)
+        }),
+        ("the mask deleted", |app| app.invoke_delete_adjustment()),
+    ];
+    for (what, go) in routes {
+        let (app, state, _worker) = a_frame_with_a_mask();
+        let saved = || {
+            let mut st = state.borrow_mut();
+            let edit = read_edit(&app, &st.develop.edit, st.develop.target);
+            crate::panel::edit::save_edit(&mut st, edit);
+        };
+        app.invoke_add_shape("Luminance".into(), "Add".into());
+        app.set_film_enabled(true);
+        app.invoke_develop_changed();
+        saved();
+        a_color_shape_under_a_film(&app, &state);
+        saved();
+        let asked = state.borrow().develop.generation;
+        go(&app);
+        assert_eq!(app.get_picking(), "", "{what}");
+        assert!(film_sent(&app, &state), "{what}");
+        rested(&app, &state);
+        assert!(state.borrow().develop.generation > asked, "{what}");
+    }
+}
+
+/// A Color pick under a film reads the scene's color, not the print's
+/// on screen when the dropper was taken up; and its word on a color
+/// nearly grey is still there once the film's develop lands. Skipped
+/// without a GPU to sample.
+#[test]
+fn a_color_pick_under_a_film_reads_the_scene() {
+    use crate::render::Renderer;
+    let Some((device, queue)) = greycard_viewport::testing::device("range_film") else {
+        return;
+    };
+    let (app, state, _worker) = hover_frame(1.0);
+    struct Unload(Rc<Shared>);
+    impl Drop for Unload {
+        fn drop(&mut self) {
+            if let Ok(mut st) = self.0.try_borrow_mut() {
+                st.develop.renderer = None;
+            }
+        }
+    }
+    let _unload = Unload(state.clone());
+    let (w, h) = (192usize, 128usize);
+    let show = |color: [f32; 3]| {
+        let mut renderer = Renderer::new(&device, &queue);
+        renderer.upload(&greycard_render::halves::Halves::from_image(
+            &greycard_core::image::WorkingImage {
+                width: w,
+                height: h,
+                data: color.repeat(w * h),
+            },
+            None,
+        ));
+        let mut st = state.borrow_mut();
+        st.develop.renderer = Some(renderer);
+        st.develop.shown_size = (w as u32, h as u32);
+        st.develop.source_size = (w as u32, h as u32);
+        st.develop.image_size = (w as u32, h as u32);
+        st.develop.center = (w as f32 / 2.0, h as f32 / 2.0);
+    };
+    // The landing's own picture is empty, so no renderer takes it up.
+    let lands = || {
+        state.borrow_mut().develop.renderer = None;
+        rested(&app, &state);
+    };
+    let hue = |color: [f32; 3]| finish::sample(color, None, 0.0).hue();
+    let (print, scene) = ([0.1f32, 0.2, 0.5], [0.5f32, 0.2, 0.1]);
+    crate::testing::click_panel_tab(&app, "Masks");
+    app.invoke_new_mask();
+    app.set_film_enabled(true);
+    app.invoke_develop_changed();
+    lands();
+    app.invoke_add_shape("Color".into(), "Add".into());
+    assert_eq!(app.get_picking(), "Range");
+    show(print);
+    let (mx, my) = view_middle(&app);
+    let before = app.get_range_hue();
+    app.invoke_pick_pressed(mx, my);
+    assert_eq!(app.get_status(), "color range: wait for the develop");
+    assert_eq!(app.get_range_hue(), before, "nothing read off the print");
+    lands();
+    show(scene);
+    app.invoke_pick_pressed(mx, my);
+    assert_eq!(app.get_picking(), "", "one pick");
+    let apart = (app.get_range_hue() - hue(scene)).abs();
+    assert!(apart < 1.0, "{} is not the scene's", app.get_range_hue());
+    assert!((hue(print) - hue(scene)).abs() > 30.0);
+    lands();
+
+    app.invoke_pick_started("Range".into());
+    lands();
+    show([0.3, 0.3, 0.3]);
+    let asked = state.borrow().develop.generation;
+    app.invoke_pick_pressed(mx, my);
+    assert_eq!(state.borrow().develop.generation, asked + 1, "at once");
+    assert!(film_sent(&app, &state));
+    let said = app.get_status();
+    assert!(said.contains("nearly grey"), "{said}");
+    lands();
+    assert_eq!(state.borrow().develop.generation, asked + 1, "one develop");
+    assert_eq!(app.get_status(), said, "the develop leaves the word");
+}
+
 /// Into Cull drawn developed with the Neutral dropper out: the frame
 /// stays on screen, so the film it had off is developed again, and the
 /// mode is not left for it.

@@ -2244,6 +2244,20 @@ fn dropper_retargeted(st: &mut State, app: &App, was: Option<usize>) -> bool {
     }
 }
 
+/// The edit or the chosen shape changed under the dropper in hand, by a
+/// delete, an Undo, or a click in the list, the panel already showing
+/// it: a dropper whose button went with its mask or its Color shape goes
+/// down, or it would keep Film off with nothing on the panel to say so.
+/// Whether a develop is due ([`crate::panel::viewport::dropper_down`]).
+#[must_use]
+pub(crate) fn dropper_unshaped(st: &mut State, app: &App) -> bool {
+    if app.get_picking() == "Range" && app.get_component_kind() != "Color" {
+        crate::panel::viewport::dropper_down(st, app)
+    } else {
+        crate::panel::viewport::dropper_off_panel(st, app)
+    }
+}
+
 /// A panel control has changed with a mask chosen: a look slider moved
 /// turns Show mask off, so the edit is seen, and nothing the look does
 /// turns it on again. A slider back at its default is a mask with no
@@ -3096,8 +3110,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             app.set_component(c.saturating_sub(1) as i32);
             show_edit(&st, &st.develop.edit, &app, st.develop.target);
+            let develop = dropper_unshaped(&mut st, &app);
             drop(st);
             app.invoke_view_changed();
+            if develop {
+                app.invoke_develop_changed();
+            }
         });
     }
     {
@@ -3227,8 +3245,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             {
                 show_component(&a.mask, &app);
             }
+            let develop = dropper_unshaped(&mut st, &app);
             crate::panel::parts::rearm(&mut st, &app);
             drop(st);
+            if develop {
+                app.invoke_develop_changed();
+            }
             brush_follows_choice(&state, &app);
         });
     }
@@ -3277,8 +3299,12 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             }
             st.develop.target = None;
             show_edit(&st, &st.develop.edit, &app, None);
+            let develop = dropper_unshaped(&mut st, &app);
             drop(st);
             app.invoke_view_changed();
+            if develop {
+                app.invoke_develop_changed();
+            }
         });
     }
     // The mask list's menu. Duplicate mask: the mask copied just below

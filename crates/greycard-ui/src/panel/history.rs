@@ -581,6 +581,9 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     {
         crate::panel::mask::show_brush(app, brush);
     }
+    // A dropper whose mask or Color shape the state has not goes down,
+    // and the film it had off comes back.
+    let dropped = crate::panel::mask::dropper_unshaped(st, app);
     // The panel's edit is the state's whether or not the engine has
     // to develop again: `read_edit` takes from it all the panel does
     // not show (the masks, the global look while a mask is chosen),
@@ -594,7 +597,8 @@ fn take_current_settled_with(st: &mut State, app: &App, worker: &Worker, save: b
     // so a stage added to the develop is compared here without a list
     // to keep (issue 634: an undo of a Bloom, a Lens blur, or a Film
     // move only redrew).
-    let develop = !crate::panel::beside::develops_alike(st, app, &edit, &st.develop.edit)
+    let develop = dropped
+        || !crate::panel::beside::develops_alike(st, app, &edit, &st.develop.edit)
         || crate::panel::crop::fills_see_otherwise(st, &edit.geometry)
         || crate::panel::crop::negative_auto_sees_otherwise(st, &edit.geometry);
     st.develop.edit = edit;
