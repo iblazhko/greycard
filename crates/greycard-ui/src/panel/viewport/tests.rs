@@ -5367,7 +5367,8 @@ fn film_sent(app: &App, state: &Rc<Shared>) -> bool {
 /// chosen, or the mask deleted.
 #[test]
 fn the_color_masks_dropper_goes_with_its_shape() {
-    let routes: [(&str, fn(&App)); 4] = [
+    type Route = (&'static str, fn(&App));
+    let routes: [Route; 4] = [
         ("undone", |app| app.invoke_undo()),
         ("the shape deleted", |app| app.invoke_delete_shape_at(1)),
         ("another shape chosen", |app| {
