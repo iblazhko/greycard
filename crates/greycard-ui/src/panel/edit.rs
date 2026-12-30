@@ -45,11 +45,10 @@ pub(crate) fn edit_to_develop(app: &App, edit: &Edit) -> Edit {
     if app.get_picking() == "Defringe" {
         shown.lens.defringe = false;
     }
-    // The picture's white and the defringe are of the scene, and a
-    // film prints it: their droppers read it from before the film. A
-    // mask's white acts on the print, and its dropper reads that.
-    let masked = app.get_panel_tab() == "Masks";
-    if crate::panel::viewport::dropper_before_film(&app.get_picking(), masked) {
+    // The white, the picture's and a mask's, a Color mask's hue, and
+    // the defringe are of the scene, and a film prints it: their
+    // droppers read it from before the film.
+    if crate::panel::viewport::dropper_before_film(&app.get_picking()) {
         shown.film.enabled = false;
     }
     // The negative's dropper reads the clear film off the scan, so

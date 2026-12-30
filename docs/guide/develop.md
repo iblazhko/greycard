@@ -250,8 +250,8 @@ Press Escape to put the **Neutral** dropper down.
 
 With **Film** on, **Auto** reads the picture from before the film, and
 so does **Neutral**: Film is off in the picture while the dropper is in
-hand, and comes back when you put it down. A mask's **Neutral** reads
-the picture with the film on it.
+hand, and comes back when you put it down. A mask's **Neutral** does
+the same.
 
 ## Camera profile
 

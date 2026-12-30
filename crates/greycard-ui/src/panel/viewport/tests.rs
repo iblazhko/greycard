@@ -5168,8 +5168,8 @@ fn auto_white_balance_reads_the_scene_under_a_film() {
 
 /// The Neutral dropper with Film on reads the scene: Film is off in the
 /// picture while it is out, a click waits for that develop, and putting
-/// it down brings the film back. With Film off it asks for no develop,
-/// and neither does a mask's, whose white acts on the print.
+/// it down brings the film back. With Film off it asks for no develop.
+/// A mask's does the same: its white goes on before the film too.
 #[test]
 fn the_neutral_dropper_reads_the_scene_under_a_film() {
     use crate::panel::edit::edit_to_develop;
@@ -5244,10 +5244,89 @@ fn the_neutral_dropper_reads_the_scene_under_a_film() {
     let asked = generation();
     app.invoke_pick_started("White".into());
     assert_eq!(app.get_picking(), "White");
-    assert_eq!(generation(), asked);
-    assert!(film_shown(), "a mask's white acts on the print");
+    assert_eq!(generation(), asked + 1, "at once");
+    assert!(!film_shown(), "a mask's white goes on before the film");
+    assert!(!dropper_develop_current(&state.borrow(), "White"));
+    land();
+    assert_eq!(
+        app.get_status(),
+        "Film is off while picking; click something neutral; Esc to finish"
+    );
     assert!(dropper_develop_current(&state.borrow(), "White"));
-    assert_eq!(app.get_status(), "click something neutral; Esc to finish");
+    let asked = generation();
+    app.invoke_stop_placing();
+    assert!(film_shown());
+    settle();
+    assert!(generation() > asked, "the film's develop, off the mask's");
+}
+
+/// A Color mask's dropper with Film on reads the scene, as the mask
+/// does: Film is off in the picture while it is out, a click waits for
+/// that develop, and putting it down brings the film back. With Film off
+/// it asks for no develop.
+#[test]
+fn the_color_masks_dropper_reads_the_scene_under_a_film() {
+    use crate::panel::edit::edit_to_develop;
+    use crate::panel::startup::land_pending;
+    use crate::worker::{FillReport, LearnedReport};
+    let (app, state, _worker) = a_frame_with_a_mask();
+    let land = || {
+        crate::testing::land_develop(&app, &state, LearnedReport::Off, FillReport::default());
+        land_pending(&mut state.borrow_mut(), &app);
+    };
+    let settle = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(
+            crate::panel::edit::DEBOUNCE_MS + 50,
+        ));
+        land();
+    };
+    let generation = || state.borrow().develop.generation;
+    let film_shown = || {
+        edit_to_develop(&app, &state.borrow().develop.edit)
+            .film
+            .enabled
+    };
+    if state.borrow().develop.target.is_none() {
+        app.invoke_target_changed(1);
+    }
+    settle();
+
+    // Film off: any develop of the frame will do.
+    let asked = generation();
+    app.invoke_pick_started("Range".into());
+    assert_eq!(app.get_picking(), "Range");
+    assert_eq!(generation(), asked);
+    assert!(dropper_develop_current(&state.borrow(), "Range"));
+    assert_eq!(
+        app.get_status(),
+        "click a color to center the mask's hue on it; Esc to finish"
+    );
+    app.invoke_stop_placing();
+
+    app.set_film_enabled(true);
+    app.invoke_develop_changed();
+    settle();
+    assert!(film_shown());
+    let asked = generation();
+    app.invoke_pick_started("Range".into());
+    assert_eq!(generation(), asked + 1, "at once");
+    assert!(!film_shown(), "the film is off while picking");
+    assert!(state.borrow().develop.edit.film.enabled, "not in the edit");
+    assert!(!dropper_develop_current(&state.borrow(), "Range"));
+    app.invoke_pick_pressed(30.0, 20.0);
+    assert_eq!(app.get_status(), "color range: wait for the develop");
+    land();
+    assert_eq!(
+        app.get_status(),
+        "Film is off while picking; click a color to center the mask's hue on it; Esc to finish"
+    );
+    assert!(dropper_develop_current(&state.borrow(), "Range"));
+
+    let asked = generation();
+    app.invoke_stop_placing();
+    assert!(film_shown());
+    settle();
+    assert!(generation() > asked, "the film's develop");
 }
 
 /// Into Cull drawn developed with the Neutral dropper out: the frame
