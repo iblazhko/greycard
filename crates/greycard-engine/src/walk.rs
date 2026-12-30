@@ -5171,6 +5171,18 @@ pub(crate) mod tests {
         }
     }
 
+    /// A walk's picture wherever it ends: the viewport's print is left on
+    /// the device `gpu` as its texture, and read back.
+    fn picture_on(w: &Walked, gpu: &Option<greycard_gpu::Context>) -> Arc<WorkingImage> {
+        match &w.buf {
+            Buf::Texture(texture) => {
+                let ctx = gpu.as_ref().expect("a texture's device");
+                Arc::new(crate::worker::tests::read_viewport(ctx, texture))
+            }
+            _ => picture(w),
+        }
+    }
+
     /// The walk on the CPU is the stages run by hand in their order:
     /// the engine's develop with its CA inside the prepare and its
     /// denoise inside the demosaic, then the defringe, the local
@@ -6992,7 +7004,7 @@ pub(crate) mod tests {
                 &NoHold,
             )
             .expect("the walk with a device");
-            let d = apart(&picture(&walked), &darker);
+            let d = apart(&picture_on(&walked, &gpu), &darker);
             assert!(d < 0.02, "with a device: {d}");
         }
     }
@@ -7214,7 +7226,7 @@ pub(crate) mod tests {
                     &NoHold,
                 )
                 .expect("the walk with a device");
-                let d = apart(&picture(&walked), &global);
+                let d = apart(&picture_on(&walked, gpu), &global);
                 assert!(
                     d < 0.15 * acts + 2e-3,
                     "{name}, with a device: {d} of {acts}"

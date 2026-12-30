@@ -71,7 +71,7 @@ mod shelf;
 mod stop_tests;
 mod supersede;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod thumbs;
 mod unified;
 mod writer;
