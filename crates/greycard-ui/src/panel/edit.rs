@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use crate::tr;
 use greycard_edit::curve::Channel;
-use greycard_edit::grading::Range;
 use greycard_edit::mask::Shape;
 use greycard_edit::{
     BaseSource, Color, Curves, Demosaic, Edit, Grain, Learned, Light, LocalWhite, Look, Mixer,
@@ -12,8 +11,8 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::panel::assets::{show_looks, show_profiles};
 use crate::panel::color::{
-    band_model, band_values, draw_wheels, grade_model, panel_tint, panel_white, read_grading,
-    show_bw_band, show_grade_range, show_mixer_band, show_tint,
+    band_model, band_values, panel_tint, panel_white, read_grading, show_bw_band, show_grading,
+    show_mixer_band, show_tint,
 };
 use crate::panel::crop::{read_geometry, show_geometry};
 use crate::panel::cull::{control_over_frame, leave_cull};
@@ -45,6 +44,13 @@ pub(crate) fn edit_to_develop(app: &App, edit: &Edit) -> Edit {
     let mut shown = edit.clone();
     if app.get_picking() == "Defringe" {
         shown.lens.defringe = false;
+    }
+    // The picture's white and the defringe are of the scene, and a
+    // film prints it: their droppers read it from before the film. A
+    // mask's white acts on the print, and its dropper reads that.
+    let masked = app.get_panel_tab() == "Masks";
+    if crate::panel::viewport::dropper_before_film(&app.get_picking(), masked) {
+        shown.film.enabled = false;
     }
     // The negative's dropper reads the clear film off the scan, so
     // with the conversion on there is no clear film left to read:
@@ -121,7 +127,8 @@ pub(crate) fn current_turn(st: &State) -> u8 {
 }
 
 /// How long the controls must rest before a develop starts, but for a
-/// held develop slider's ([`develop_held`]).
+/// held develop slider's ([`develop_held`]) and a section's switch with
+/// no develop in flight ([`only_a_switch`]).
 pub(crate) const DEBOUNCE_MS: u64 = 300;
 
 /// The slider a timing run moves: `--time-sharpen` the sharpen's
@@ -323,7 +330,7 @@ pub(crate) fn refused_waiting(st: &mut State, app: &App) -> bool {
             crate::panel::browser::file_name(st.path_of(c))
         );
     }
-    let target = st.develop.target.filter(|&m| m < edit.adjustments.len());
+    let target = crate::panel::mask::target_after(st, &edit);
     st.develop.target = target;
     show_edit(st, &edit, app, target);
     st.develop.edit = edit;
@@ -602,6 +609,25 @@ pub(crate) fn landed_under_panel(st: &mut State, f: impl Fn(&mut Edit)) {
     if let Some(m) = st.develop.moving.as_mut() {
         f(&mut m.edit);
         m.owed.iter_mut().for_each(&f);
+    }
+}
+
+/// What the Quick Brushes of the panel's edit are set to, kept with
+/// their masks in the frame's current state and in the steps still owed:
+/// for a mask about to be deleted, which the next save no longer has to
+/// keep them with, so an Undo brings it back as it was last set. No step,
+/// and nothing written: the delete's save does that.
+pub(crate) fn keep_brush_settings(st: &mut State) {
+    let live = st.develop.edit.clone();
+    landed_under_panel(st, |e| {
+        e.take_brush_settings(&live);
+    });
+    if st.culling.cull.is_none()
+        && let Some(c) = st.current
+        && crate::rows::panel_is_frames(st, c)
+        && let Some(mut line) = st.line_mut(c)
+    {
+        line.keep_brush_settings(&live);
     }
 }
 
@@ -1080,6 +1106,17 @@ fn send_develop(st: &mut State, app: &App, worker: &Worker) {
     send_develop_as(st, app, worker, Sending::Whole);
 }
 
+/// [`send_develop`] for a frame whose edit did not change, only what
+/// [`edit_to_develop`] made of it: a dropper put down by a mode that a
+/// control's develop would end (Cull drawn developed).
+pub(crate) fn develop_again(st: &mut State, app: &App) {
+    WORKER.with(|w| {
+        if let Some(w) = &*w.borrow() {
+            send_develop(st, app, w);
+        }
+    });
+}
+
 /// How a develop is sent.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Sending {
@@ -1139,6 +1176,39 @@ fn only_the_white(was: &Edit, now: &Edit) -> bool {
     let mut whitened = was.clone();
     whitened.white_balance = now.white_balance.clone();
     was.white_balance != now.white_balance && whitened == *now
+}
+
+/// Whether `now` is `was` with a section the engine develops switched
+/// on or off. A click is the whole of the change, so its develop is sent
+/// at once; one made while a develop is in flight waits for the rest, so
+/// a run of clicks asks for one develop at its start and one after it.
+fn only_a_switch(was: &Edit, now: &Edit) -> bool {
+    let mut switched = was.clone();
+    for (to, from) in [
+        (&mut switched.noise.enabled, now.noise.enabled),
+        (&mut switched.lens.enabled, now.lens.enabled),
+        (&mut switched.detail.enabled, now.detail.enabled),
+        (&mut switched.sharpen.enabled, now.sharpen.enabled),
+        (&mut switched.retouch.enabled, now.retouch.enabled),
+        (&mut switched.negative.enabled, now.negative.enabled),
+        (&mut switched.film.enabled, now.film.enabled),
+        (&mut switched.lens_blur.enabled, now.lens_blur.enabled),
+        (
+            &mut switched.effects.bloom.enabled,
+            now.effects.bloom.enabled,
+        ),
+        (
+            &mut switched.effects.halation.enabled,
+            now.effects.halation.enabled,
+        ),
+        (
+            &mut switched.effects.diffusion.enabled,
+            now.effects.diffusion.enabled,
+        ),
+    ] {
+        *to = from;
+    }
+    was != now && switched == *now
 }
 
 /// Whether `now` is `was` with another Texture, Clarity, Structure, or
@@ -2046,14 +2116,7 @@ pub(crate) fn show_edit(st: &State, edit: &Edit, app: &App, target: Option<usize
     app.set_negative_black(edit.negative.black[0]);
     app.set_negative_white(edit.negative.white[0]);
     app.set_negative_auto_black_white(edit.negative.auto_black_white);
-    app.set_grading_enabled(look.grading.enabled);
-    app.set_grade_hues(grade_model(&Range::ALL.map(|r| look.grading.wheel(r).hue)));
-    app.set_grade_saturations(grade_model(
-        &Range::ALL.map(|r| look.grading.wheel(r).saturation),
-    ));
-    app.set_grade_balance(look.grading.balance);
-    show_grade_range(app);
-    draw_wheels(app);
+    show_grading(app, &look.grading);
     app.set_tint_enabled(look.tint.enabled);
     app.set_tint_hue(look.tint.hue);
     app.set_tint_amount(look.tint.amount);
@@ -2369,8 +2432,8 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
         });
     }
     // A change the engine must see: the viewport previews what it can
-    // at once, and the develop follows a held slider, or waits until
-    // the controls rest.
+    // at once, and the develop follows a held slider or a section's
+    // switch, or waits until the controls rest.
     {
         let (state, worker, app_weak) = (state.clone(), worker.clone(), app.as_weak());
         app.on_develop_changed(move || {
@@ -2438,7 +2501,10 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
             // again behind this one; its change rides in this
             // develop, the panel read above.
             let send_now = std::mem::take(&mut st.develop.send_now);
-            if send_now {
+            // A section's switch goes at once too, unless a develop is
+            // in flight.
+            let switched = !in_flight(&st) && only_a_switch(&was, &st.develop.edit);
+            if send_now || switched {
                 st.develop.debounce.stop();
                 send_develop(&mut st, &app, &worker);
             } else if !held || !develop_held(&mut st, &app, &worker, &was) {
@@ -2453,5 +2519,7 @@ pub(crate) fn install(app: &App, state: &Rc<Shared>, worker: &Rc<Worker>) {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod fill_open_tests;
 #[cfg(test)]
 mod fill_tests;

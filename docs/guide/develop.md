@@ -229,7 +229,9 @@ On a raw, the arrow at the right of **Auto** (or a right-click on it)
 opens the presets: **Daylight**, **Cloudy**, **Shade**, **Tungsten**,
 **Fluorescent**, and **Flash**. Each sets **Temperature** and
 **Tint** to that light and turns **As shot** off, one step in the
-history, as **Auto** is. They are the same light on every camera:
+history, as **Auto** is. On a Canon raw whose file keeps the
+camera's own presets, they are the camera's, as its menu has them. On
+any other raw, they are the same light on every camera:
 
 | Preset | Temperature | Tint |
 |---|---|---|
@@ -246,6 +248,11 @@ mask's white balance, have no presets.
 
 Press Escape to put the **Neutral** dropper down.
 
+With **Film** on, **Auto** reads the picture from before the film, and
+so does **Neutral**: Film is off in the picture while the dropper is in
+hand, and comes back when you put it down. A mask's **Neutral** reads
+the picture with the film on it.
+
 ## Camera profile
 
 You do not need one. The default, **Embedded**, uses the color matrix
@@ -253,10 +260,9 @@ the camera maker put in every raw file. That is what most people
 develop with.
 
 A DNG can carry more, and greycard applies some of it: the forward
-matrix made for the camera, and a phone's correction for its lens's
-dark corners. Not yet applied: a DNG's correction for lens
-distortion, and a phone's own color tables (a Pixel's look table),
-so the color is greycard's rather than the phone's. A phone's DNG
+matrix made for the camera, and a phone's corrections for its lens's
+dark corners and distortion. Not yet applied: a phone's own color
+tables (a Pixel's look table), so the color is greycard's rather than the phone's. A phone's DNG
 that carries its own tone rendering (its local tone mapping and tone
 curve, at its own exposure; a default curve where it brings none, as a
 Galaxy's does) opens with it on, under the switch
@@ -340,6 +346,9 @@ Shadows, Whites, and Blacks from the picture's own histogram, as one
 step in the history. It leaves Contrast and Midtones as they are. It
 never clips more than the default develop does, and it keeps a night
 frame's lights under white. Press it again and nothing changes.
+With **Film** on, Auto reads the picture before the film and sets the
+sliders for the film's print. It leaves Blacks at zero there, since the
+paper has a black of its own.
 
 **Highlights**, **Midtones**, and **Shadows** work on areas, not
 single pixels, so the texture inside a sky or a shadow keeps its
@@ -395,7 +404,9 @@ fitted look is made for one display curve; see [LOOK](#look).
 
 ## Curves
 
-Choose **Parametric** or **Point** at the top. **Reset** puts back
+Choose **Parametric** or **Point** at the top. A dot beside either
+name, or by a channel's name under **Point**, means that curve has
+edits. **Reset** puts back
 the curve you are looking at. The histogram behind the curve is the
 picture as that curve takes it in, so it holds still while you drag.
 
@@ -403,13 +414,25 @@ picture as that curve takes it in, so it holds still while you drag.
 
 Four sliders, each −100 to +100: **Highlights**, **Lights**,
 **Darks** and **Shadows**. Each raises or lowers its part of the
-tonal range. You can drag the three dividers between the parts on the
-graph. Double-click a divider to put it back.
+tonal range.
+
+You can also work on the graph. Point at a part of the curve, or at
+its slider, and the graph shows a band for how far that part can
+move, with its name and value at the bottom of the graph. Drag up or
+down on the graph to change that part. Hold **Shift** while dragging
+and it moves a tenth as far. Double-click it to put it back to 0.
+
+The three dividers between the parts have handles along the bottom of
+the graph. Drag a handle to move its divider. Double-click the handle
+to put the divider back.
 
 ### Point
 
 Pick a channel: **RGB**, **Red**, **Green**, **Blue**, **R/G** or
-**B/Y**.
+**B/Y**. The **Red**, **Green**, and **Blue** graphs are tinted with
+the color you add by raising the curve and the color you add by
+lowering it, stronger toward the corners. Each shows its channel's
+histogram as a lighter shade of the ground.
 
 - Click the curve to add a point, and drag it to move it.
 - Double-click a point to remove it.
@@ -480,21 +503,38 @@ Three wheels: **Shadows**, **Midtones** and **Highlights**.
   The color is read without the wheels and the tint, so a
   second pick on the same spot finds the same hue. Esc, or a control
   in another section, puts it down.
-- Double-click a wheel to clear it.
+- Double-click a wheel to clear it. One linked by a harmony keeps its
+  hue and loses only its strength.
 - Click a wheel, or its name, to choose it. The chosen wheel has a
   ring around it and its name in the accent color.
 - Click a wheel's name to show it larger for finer control. Click it
   again to shrink it. Either click chooses the wheel without moving
   its point.
+- **Harmony** links the wheels' hues by a rule. Choose the wheel to
+  start from, then a rule: that wheel is the **Anchor** and keeps its
+  hue, and the others take theirs from it.
+  - **Monochromatic**: all three at the anchor's hue.
+  - **Analogous**: 30° either side of it.
+  - **Complementary**: one wheel at the opposite hue, the third left
+    free.
+  - **Split complementary**: 30° either side of the opposite hue.
+  - **Triad**: three hues 120° apart.
+
+  A linked wheel has a tick at its rim for its hue, and its distance
+  from the anchor under its name. Change the hue of any linked wheel
+  and they all turn together; each keeps its own strength. The button beside the menu swaps the other two wheels, or
+  under **Complementary** pairs the other one. **Off** unlinks the
+  wheels and leaves their hues where they are.
 - **Hue** (0 to 360°) and **Strength** (0 to 100%) set the chosen
   wheel by number. Choose a wheel by its name to fine-tune it from
   where it stands.
 - **Balance** (−100 to +100) moves the split between shadows and
   highlights.
-- **Reset** clears all three wheels.
+- **Reset** clears all three wheels and sets Harmony to Off.
 
 Each change is a step in the history that names the wheel, such as
-"Color grading shadows 40°".
+"Color grading shadows 40°", or the harmony, such as "Color grading
+harmony Triad".
 
 ## Tint
 
@@ -703,7 +743,8 @@ you click it:
 - **Purple** and **Green** each have **Center** (the hue), **Width**
   (how many hues count) and **Amount**.
 - **Pick hue** gives you a dropper. Zoom to 1:1 and click a fringe to
-  center the nearer of the two on its hue.
+  center the nearer of the two on its hue. While you pick, the defringe
+  is off in the picture, and so is **Film**.
 
 ## Detail
 
@@ -754,7 +795,7 @@ do not fringe.
 | Slider | Range | What it does |
 |---|---|---|
 | **Amount** | 0 to 200% | How strongly edges are sharpened. |
-| **Radius** | 0.5 to 3 | The width of the edges it acts on, in pixels of the picture made: an export made smaller is sharpened at the same radius as the full frame. |
+| **Radius** | 0.5 to 3 | The width of the edges it acts on, in pixels of the picture made: an export made smaller or enlarged is sharpened at the same radius as the full frame. |
 | **Threshold** | 0 to 10% | Differences below it are mostly left alone, so smooth skin, sky, and noise stay smooth. Raise it if grain sharpens. |
 
 **Show mask** paints in red where the sharpening acts, as SHARPEN's
@@ -770,8 +811,8 @@ picture's until you move it, and a double-click gives the picture's
 back; they act above zero and are off below it.
 Below zero it takes the picture's sharpening away under the mask
 (−100 is none); above zero it adds, and works with the picture's own
-at zero. An export made smaller skips the Export menu's **Sharpen**
-for a frame with an Output sharpen, the picture's or a mask's, so the
+at zero. An export made smaller or enlarged skips the Export menu's
+**Sharpen** for a frame with an Output sharpen, the picture's or a mask's, so the
 two do not stack.
 
 ## Soft proof and monitor
@@ -1027,6 +1068,11 @@ Turn on the switch at the title, then choose:
   the lens. It changes how the film sees the scene, so a red one darkens
   a blue sky on black and white film, and a neutral grey keeps its
   exposure. On a color film it tints the picture.
+- **Format**, the size of film the picture is taken as: **35 mm**, three
+  sizes of 120, **4 × 5**, and **8 × 10**. On larger film the same grain
+  and glow cover less of the picture, so it is sharper and smoother. On
+  a picture over 10000 pixels on its long side, such as a panorama, Film
+  starts at a larger one by itself; you can change it.
 - **Exposure**, −3 to +3 EV: a brighter or a darker print.
 - **Halation** (0 to 200%, default 100%): the red glow around bright
   light, and the slight softness of light scattered in the film. Some

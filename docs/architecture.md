@@ -19,7 +19,7 @@ Start here, in this order:
 
 ## 1. The crates and the layer rule
 
-Nineteen crates under `crates/`, and the fuzz targets in `fuzz/`.
+Twenty crates under `crates/`, and the fuzz targets in `fuzz/`.
 "Depends on" is the crate's normal dependencies among our own crates,
 as its `Cargo.toml` has them; test-only dependencies are left out.
 
@@ -33,6 +33,7 @@ as its `Cargo.toml` has them; test-only dependencies are left out.
 | `greycard-ai` | ONNX Runtime, the model store and registry, the learned masks, the learned denoiser, and the fill | core |
 | `greycard-match` | The camera match's fit: the maker's look from the JPEG a raw carries | core |
 | `greycard-film` | The film simulation, a port of spektrafilm: its pack of film and paper profiles read and checked, the store entry that pins it, the spectra the model works in, and the per-pixel model with its baked tables; the engine develops with it as its last stage, on the CPU, and greycard-gpu holds the per-pixel model's device twin | none |
+| `greycard-tether` | A camera on a cable: PTP, its USB transport and the one through Windows' camera driver, and Canon's, Nikon's, Sony's, and Fujifilm's own operations. A prototype no other crate uses yet | none |
 | `greycard-render` | A developed frame made into a picture or a file: the CPU finish the shader is held to, AgX, the profile tone curve, the output sharpen, the masks' detail bands, geometry, the border, the watermark, and the export (JPEG, PNG, 16-bit TIFF, lossless WebP, and JPEG XL) | core, edit |
 | `greycard-library` | The SQLite index, the roots, the thumbnail cache, collections, stacks and their carried copies, the catalog import, and a sidecar held or noted from disk | core, edit, edit-io |
 | `greycard-viewport` | The viewport's shader and its renderer, the scopes' binning, the monitor's display table, and the device's loss flag; no Slint type | core, edit, gpu, render |
@@ -55,7 +56,7 @@ The layers, each crate naming only crates on rows below its own:
 2   greycard-render     greycard-edit-io
 1   greycard-edit   greycard-gpu   greycard-ai   greycard-lens   greycard-match
 0   greycard-core   (rawler, rawcolor)        greycard-slint (Slint)   greycard-version
-    greycard-film
+    greycard-film     greycard-tether (nusb)
 
     tools: greycard-bench (core, ai), ort-dylib, greycard-i18n-probe,
            fuzz/ (core, edit, edit-io, library)
@@ -179,6 +180,47 @@ device touched (an export runs under the device when one is lent,
 shelf and the prefetch hold the same. The open file's export resumes
 from a copy of it that shares every picture by `Arc`, so the window's
 device points survive the export (§501, §505, §506).
+
+**The shelf** (`worker/shelf.rs`). When another frame is opened, the
+base of the frame left goes on the shelf, with its patched picture,
+its learned pair, and its raw's decode, and an open of that frame
+takes it back (§378, §956); a frame left with its denoiser off is
+shelved without the pair (§1084). The prefetch (`worker/prefetch.rs`) puts
+the bases of the frames around the open one there ahead of their
+opens (§379). Where such a frame's edit asks for the learned denoiser,
+and the denoiser, though installed, gives no answer ahead of the open
+or the prefetch gives way, the decode is kept alone, four at most and
+only where no base has to go for it (§1076). One frame's way through the shelf:
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "open" as Open
+    state "base on the shelf" as Base
+    state "decode alone on the shelf" as Decode
+    [*] --> Open: opened
+    [*] --> Base: prefetched
+    [*] --> Decode: prefetched, no base yet
+    Open --> Base: another frame opened
+    Open --> [*]: another frame opened, not shelved
+    Base --> Open: opened
+    Decode --> Open: opened, its base made
+    Decode --> Base: prefetched again
+    Base --> Base: short of room, first its pair goes
+    Decode --> [*]: short of room, second
+    Base --> [*]: short of room, last
+```
+
+A base is taken back only for the same file, turn, and steps to the
+base (`Shelf::take`). The budget follows the machine's memory and the
+open frame (§755). Short of room, every pair goes before any decode
+kept alone, and those before any base, the oldest first each time
+(`Shelf::fit`, §980); a base of a frame the prefetch's list names
+counts as just left. A base also goes when its file or its edit has
+changed so that no open would take it, and a new lens database empties
+the shelf. Three kinds of base are not shelved: a picture file's, one made
+with a stand-in while the learned denoiser can be had, and one over
+the whole budget even without its pair.
 
 **The highlight fill's rounds** (§719 §3, `worker/develop.rs`). A
 window's first round whose walk would make the fill delivers its

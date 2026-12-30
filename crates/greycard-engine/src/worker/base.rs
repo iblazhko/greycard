@@ -95,10 +95,11 @@ pub(super) struct FrameKept {
     /// edit saved, and says nothing kept when it went without.
     pub developed_as: Option<(Edit, u8)>,
     /// The last develop's picture where it ended at a film's whole
-    /// print: the half floats sent to the window, which a save's
-    /// pictures are made of (`keep::developed_picture`). The developed
-    /// picture kept before the film is the scene it had yet to print,
-    /// and on a device there is no texture of the print. The window
+    /// print in memory: the half floats sent to the window, which a
+    /// save's pictures are made of (`keep::developed_picture`). The
+    /// developed picture kept before the film is the scene it had yet
+    /// to print. None where the device printed it, whose texture a save
+    /// reads (`ShownTexture`). The window
     /// lets its copy go once the picture is up, so this is a picture
     /// of the frame's size held here alone, eight bytes a pixel,
     /// charged to the open frame by the memory policy
@@ -357,8 +358,10 @@ impl FrameKept {
 /// the sharpen, one more picture the size of the frame held for a
 /// slider the CPU's sharpen is quick at. On the device it keeps the
 /// picture before the sharpen, which a sharpen move starts from, and
-/// its developed picture is the viewport's texture. The refined masks'
-/// picture is tapped from the patched picture, in memory either way.
+/// its developed picture is the viewport's texture; but under a film it
+/// keeps the picture the film prints, which was read back for it, so a
+/// move of what the film alone reads is the print and nothing before
+/// it. The refined masks' picture is tapped from the patched picture, in memory either way.
 pub(super) fn window_steps(
     edit: &Edit,
     facts: &Facts,
@@ -367,8 +370,11 @@ pub(super) fn window_steps(
 ) -> (Steps, Vec<Place>) {
     let purpose = Purpose::Viewport;
     let mut steps = stages(edit, &purpose, facts, lenses);
+    let printed = steps
+        .ops()
+        .any(|s| matches!(s, crate::stages::Stage::Film(_)));
     steps.steps.retain(|s| match s {
-        Step::Keep(Keep::Developed) => !lent,
+        Step::Keep(Keep::Developed) => !lent || printed,
         Step::Keep(Keep::PreSharpen) => lent,
         _ => true,
     });
@@ -379,7 +385,8 @@ pub(super) fn window_steps(
 /// A held slider's list for `edit`, its picture reduced by `factor`
 /// ([`Purpose::Held`]), and where each step runs with a device lent. It
 /// ends at the viewport's texture, and keeps nothing past the reduced
-/// picture: every move changes what follows it.
+/// picture, which every move changes, but under a film the picture it
+/// prints: a move of what the film alone reads prints that again.
 pub(super) fn held_steps(
     edit: &Edit,
     facts: &Facts,
@@ -388,9 +395,14 @@ pub(super) fn held_steps(
 ) -> (Steps, Vec<Place>) {
     let purpose = Purpose::Held(factor);
     let mut steps = stages(edit, &purpose, facts, lenses);
-    steps
-        .steps
-        .retain(|s| !matches!(s, Step::Keep(Keep::Developed | Keep::PreSharpen)));
+    let printed = steps
+        .ops()
+        .any(|s| matches!(s, crate::stages::Stage::Film(_)));
+    steps.steps.retain(|s| match s {
+        Step::Keep(Keep::Developed) => printed,
+        Step::Keep(Keep::PreSharpen) => false,
+        _ => true,
+    });
     let plan = crate::walk::plan(&steps, &purpose, true);
     (steps, plan)
 }
@@ -613,11 +625,13 @@ impl WorkerModels<'_> {
                     self.fills.failed.push((patch.name(), why));
                 }
                 Some(NoFill::Memory) => {
+                    self.fills.no_memory.push(patch.name());
                     self.fills
                         .failed
                         .push((patch.name(), NoFill::MEMORY.into()));
                 }
                 Some(NoFill::CutShort(_)) => {
+                    self.fills.cut_short.push(patch.name());
                     self.fills
                         .failed
                         .push((patch.name(), NoFill::CUT_SHORT.into()));
@@ -666,6 +680,16 @@ impl WorkerModels<'_> {
         Some(rgb)
     }
 
+    /// What the disk cache would be looked in by for `model` now, with
+    /// nothing loaded ([`WorkerModels::on_disk`]).
+    pub(super) fn looked_by(&mut self, model: &'static greycard_ai::Model) -> LookedBy {
+        self.ai.denoiser_tiling(model).or_else(|| {
+            let store = self.ai.store()?.clone();
+            let providers = self.ai.providers().to_vec();
+            self.cache?.kept_runs(&store, model, &providers)
+        })
+    }
+
     /// The disk cache's answer for `prepared` with nothing loaded: by
     /// the tier's tiling, kept when its session was dropped to give the
     /// card back, or, before this session has loaded it, as its last
@@ -680,11 +704,7 @@ impl WorkerModels<'_> {
             return Err(None);
         };
         let held = self.ai.denoiser_tiling(model);
-        let kept = held.or_else(|| {
-            let store = self.ai.store()?.clone();
-            let providers = self.ai.providers().to_vec();
-            c.kept_runs(&store, model, &providers)
-        });
+        let kept = self.looked_by(model);
         let Some(rgb) = kept.and_then(|(t, r)| self.cached(c, model, t, r, prepared)) else {
             return Err(kept);
         };
@@ -833,6 +853,19 @@ impl WorkerModels<'_> {
         stop: &dyn Fn() -> bool,
     ) -> Result<Vec<f32>, NoLearned> {
         let cache = self.cache;
+        // Asked during the look on the disk: no load for nobody.
+        if stop() {
+            return Err(NoLearned::Failed("stopped".into()));
+        }
+        #[cfg(test)]
+        let stop: &dyn Fn() -> bool = &|| {
+            TILES_BY_TEST.with(|t| {
+                if let Some(before) = &*t.borrow() {
+                    before();
+                }
+            });
+            stop()
+        };
         self.load_denoiser(model)?;
         let on = match self.ai.denoise_room_for(model) {
             Ok(on) => on,
@@ -873,9 +906,17 @@ impl WorkerModels<'_> {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Called on this thread before each tile of a learned denoise of a
+    /// develop's, as a test has it: a slow network's.
+    #[allow(clippy::type_complexity)]
+    pub(super) static TILES_BY_TEST: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
 /// What the disk cache was looked in by for a denoiser's answer: the
 /// tiling and what it ran on, or none where neither was known.
-pub(super) type LookedBy = Option<(greycard_ai::denoise::Tiling, greycard_ai::denoise::Runs)>;
+pub(super) type LookedBy = crate::walk::DenoisedBy;
 
 /// Whether a run ahead stops here: for what `stop` says has been asked,
 /// a merge, the remove's UNet open or being opened, or a model about to
@@ -948,6 +989,10 @@ impl crate::walk::Models for WorkerModels<'_> {
             return Ok(rgb);
         }
         self.denoise_run(model, frame, prepared, stop)
+    }
+
+    fn denoises_by(&mut self, model: &'static greycard_ai::Model) -> crate::walk::DenoisedBy {
+        self.looked_by(model)
     }
 
     fn denoise_steps(&mut self) -> StepTimes {
@@ -1161,12 +1206,14 @@ impl crate::walk::Models for WorkerModels<'_> {
                 if self.patient {
                     self.short = Some(format!("fill {}: {}", patch.name(), NoFill::MEMORY));
                 }
+                self.fills.no_memory.push(patch.name());
                 self.fills
                     .failed
                     .push((patch.name(), NoFill::MEMORY.into()));
                 None
             }
             Err(NoFill::CutShort(_)) => {
+                self.fills.cut_short.push(patch.name());
                 self.fills
                     .failed
                     .push((patch.name(), NoFill::CUT_SHORT.into()));
