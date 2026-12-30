@@ -3942,7 +3942,17 @@ export component App inherits Window {
     // card and reads the source on threads of their own.
     in-out property <bool> import-open: false;
     in property <string> import-source: "";
-    in property <string> import-destination: "";
+    /// The folders To lists: each as named, the path it stands for
+    /// (none for Choose..., the last), and the place of the one chosen.
+    in property <[string]> import-to-names: [];
+    in property <[string]> import-to-paths: [];
+    /// Each one's picture, a root's or a folder's, none for Choose...;
+    /// and the two, for Rust to make the list of.
+    in property <[image]> import-to-icons: [];
+    out property <image> import-root-icon: @image-url("icons/library.svg");
+    out property <image> import-folder-icon: @image-url("icons/folder.svg");
+    in-out property <int> import-to-index: -1;
+    callback import-to-picked(string);
     in property <string> import-backup: "";
     in-out property <string> import-subfolder: "{date}";
     in-out property <string> import-name: "{name}";
@@ -10415,7 +10425,11 @@ export component App inherits Window {
     if root.import-open: ImportSheet {
         import-open <=> root.import-open;
         import-source: root.import-source;
-        import-destination: root.import-destination;
+        import-to-names: root.import-to-names;
+        import-to-paths: root.import-to-paths;
+        import-to-icons: root.import-to-icons;
+        import-to-index <=> root.import-to-index;
+        import-to-picked(path) => { root.import-to-picked(path); }
         import-backup: root.import-backup;
         import-subfolder <=> root.import-subfolder;
         import-name <=> root.import-name;
