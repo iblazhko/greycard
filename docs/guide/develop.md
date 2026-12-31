@@ -261,12 +261,13 @@ develop with.
 
 A DNG can carry more, and greycard applies some of it: the forward
 matrix made for the camera, and a phone's corrections for its lens's
-dark corners and distortion. Not yet applied: a phone's own color
-tables (a Pixel's look table), so the color is greycard's rather than the phone's. A phone's DNG
+dark corners and distortion. A phone's DNG
 that carries its own tone rendering (its local tone mapping and tone
 curve, at its own exposure; a default curve where it brings none, as a
 Galaxy's does) opens with it on, under the switch
-**Profile tone curve** below **Embedded**; off, or in an edit made
+**Profile tone curve** below **Embedded**. The phone's own color
+tables (a Pixel's color map and look table) go on with it, where the
+file has them. Off, or in an edit made
 before greycard read it, the frame develops as any raw.
 
 A DCP profile gives Adobe's rendering of your camera, or a profile
@@ -303,9 +304,10 @@ From a DCP file, greycard applies the profile's color: its matrices,
 its color map, and its look table, which is where Adobe's Camera
 Standard, Vivid, Portrait, and the other Camera profiles differ from
 each other. (**Embedded** uses the raw file's own matrices only: a
-DNG's color map and look table, when it carries them, are not
-applied.) By default it does not apply a profile's tone curve:
-brightness and contrast stay with **Light** and the display curve, so
+DNG's color map and look table, when it carries them, are applied
+only with a phone's own tone rendering, above.) By default it does
+not apply a profile's tone curve: brightness and contrast stay with
+**Light** and the display curve, so
 a Camera profile brings a picture closer to the camera's own in color,
 not in contrast.
 

@@ -1974,6 +1974,10 @@ msgstr "系统"
 msgid "Monitor"
 msgstr "显示器"
 
+#: crates/greycard-slint/ui/panel/display.slint
+msgid "Follow the window"
+msgstr ""
+
 #. Monitor section: the canvas shade row
 #: crates/greycard-slint/ui/panel/display.slint
 msgid "Canvas"

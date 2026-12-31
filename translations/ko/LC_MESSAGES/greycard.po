@@ -2117,6 +2117,10 @@ msgstr "시스템"
 msgid "Monitor"
 msgstr "모니터"
 
+#: crates/greycard-slint/ui/panel/display.slint
+msgid "Follow the window"
+msgstr ""
+
 #. Monitor section: the canvas shade row
 #: crates/greycard-slint/ui/panel/display.slint
 msgid "Canvas"

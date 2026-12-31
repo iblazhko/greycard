@@ -18,8 +18,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       Classic Neg set at DR100 refused at 0.0052 against the 0.005
       limit) when the current fit should fall by none; waits on more
       Classic Neg sets from testers (PR 715, 2026-12-18)
-- [ ] 'System' follows the monitor the window is on, for two monitors
-      with different profiles (issue 53, 2026-10-29)
 - [ ] Ricoh GR, the rest (§891): the monotones, Bleach Bypass, HDR
       Tone, and Cross Processing keep their settings in a layout we
       do not read; a Vivid and a Retro frame at the camera's
@@ -94,9 +92,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
       barely changes and Acros + R does (GFX 50R), so a shifted one
       keeps its own group; the Ye and G filters and Monochrome are
       untested (PR 959)
-- [ ] The list of groups in Fit this camera's look takes the height the
-      window has spare, not 200 px, with the buttons always in view
-      (issue 1111)
 - [ ] Camera Landscape on a Canon 60D gives a blue fringe that no
       other profile does and Defringe does not change; measure on the
       reporter's raw (issue 1072, 2026-12-28)
@@ -223,10 +218,24 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A DNG's forward matrices left unused while its ProfileHueSatMap is
       not read, so an Adobe-converted DNG is not faded: the pair is
       meant for the tables after it, and we apply the matrices without
-      them (issue 1229, 2026-12-30; read from the code, no sample yet)
+      them (issue 1229, 2026-12-30; read from the code, no sample yet);
+      the way picked is to read the map for these DNGs too, after PR
+      1245, not to drop the matrices
 - [ ] The Panasonic FZ1000 II under its North American name,
       DC-FZ1000M2: a second name for DC-FZ10002 in rawler's camera list,
       sent upstream (issue 1244)
+- [ ] An iPhone's or iPad's Adobe lens profiles listed for a body
+      lensfun lacks, matched by the lens name, which starts with the
+      body's model, as the profile's own model says only "iPhone"
+      (discussion 1172)
+- [ ] An Adobe lens profile's AlternateLensNames read, and matched to
+      the lens name in the file (discussion 1172)
+- [ ] An Adobe lens profile applied by itself to a raw that lensfun does
+      not know and that carries no correction of its own (discussion
+      1172)
+- [ ] A DNG's DefaultScale read, so a frame desqueezed by another app
+      starts with its desqueeze (§1130; a tester's three S5 II X files
+      by email, 2026-12-30; being built)
 
 ### Masks, fill, and models
 
@@ -828,6 +837,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] A Shuffle entry in the Sort menu: a random order that holds
       through filters and restarts until Shuffle is picked again (issue
       1241)
+- [ ] A stack made from a collection's view when the selected frames are
+      in one folder; a stack across folders stays out (asked on Discord,
+      2026-12-30; being built)
 
 ### Merge: HDR, panorama, and focus stacks
 
@@ -1143,10 +1155,10 @@ Requests nobody has agreed to yet. A line here is not a promise.
       index work (issue 1197) carries owed sidecars over, with a real
       schema 18 test file and a changelog line (a contributor's ask;
       versioning measure, 2026-12-31)
-- [ ] A reader version per maker kept in the index's `meta`, in place of
-      a schema step each time a maker's files must be read again (12 of
-      December's 23 steps); an untried idea (versioning measure,
-      2026-12-31)
+- [ ] Reader versions in the index (§1162): not tried on a real
+      library, on real raws, on Windows or a Mac, or with two builds
+      open on one index at once; an older build already open can clear
+      the marks with its old reader (2026-12-30)
 - [ ] Edit format versions 1 to 3 never shipped: their upgrade code,
       about 280 lines, can go once the owner's sidecars are checked for
       them; the index history comment of 258 lines can shrink any time
@@ -1291,9 +1303,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Choose a color grading wheel without enlarging it or moving
       its point: the name chooses, the icon beside it enlarges
       (discussion 166)
-- [ ] A clearer name for the Lens section's From the file, which
-      reads as the raw's own corrections (issue 189). The owner's
-      wording
 - [ ] The actions searchable by name, to run one without hunting
       through the window, with or beside the Mac's menu bar (issue 647)
 - [ ] A text label under each icon on the left and right strips
@@ -1379,10 +1388,6 @@ Requests nobody has agreed to yet. A line here is not a promise.
 - [ ] Until the second window is decided, tethering and the Print
       module add nothing to the viewport's draw closure and read no
       zoom straight from the app (research, 2026-12-25)
-- [ ] 'System' following the window's monitor is apart from the
-      second window and small; on Wayland, check first that the
-      compositor does not convert our converted picture again
-      (issue 53; research, 2026-12-25)
 - [ ] Develop's right column back at its top when another photo opens,
       as an option, or each photo's own place in it kept (issue 987)
 - [ ] The rating keys (0 to 5) and the label keys (6 to 9) rebindable in
@@ -1434,6 +1439,9 @@ Requests nobody has agreed to yet. A line here is not a promise.
       decorations with the top bar, and maybe the menu, in the title
       bar, as on a Mac (discussion 818; the owner said yes there,
       2026-12-30)
+- [ ] The filmstrip placed at the side of the window as well as the
+      bottom, and tabs in the left panel as on the right (discussion
+      1128)
 
 ## Leftovers
 

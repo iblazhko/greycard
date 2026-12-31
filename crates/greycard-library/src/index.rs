@@ -17270,6 +17270,8 @@ pub(crate) mod tests {
     /// is seen, and so is an XMP rewritten beside an unchanged `.gcd`.
     #[test]
     fn an_unchanged_row_owed_something_is_still_completed() {
+        // Two passes' keys are compared, made under one lens database.
+        let _held = lens_name_held();
         let dir = scratch("unchanged-owed");
         let raws: Vec<PathBuf> = (0..4)
             .map(|i| {

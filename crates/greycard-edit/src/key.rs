@@ -122,13 +122,18 @@ pub const DEVELOP_RECIPE: u32 = 9;
 /// and the finish is past it; and a picture file's grey profile, by
 /// `picture-decode-1`, and its profiled denoise, by `picture-decode-2`;
 /// and a Panasonic's as-shot blue taken from red, by the engine's
-/// recipes as they stood, none of them released.
+/// recipes as they stood; and a DNG's own hue map and look table, by
+/// `dng-decode-4`, none of them released.
 pub const PROCESS_KEYED: u32 = 18;
 
 /// The processes re-keyed by [`greycard_core::decode::DNG_DECODE`]
 /// rather than a recipe, each with the version raised for it: the
 /// engine's recipes stay where they were for these, as its test knows.
-pub const PROCESS_BY_DNG_DECODE: &[(u32, &str)] = &[(4, "dng-decode-2"), (10, "dng-decode-3")];
+pub const PROCESS_BY_DNG_DECODE: &[(u32, &str)] = &[
+    (4, "dng-decode-2"),
+    (10, "dng-decode-3"),
+    (18, "dng-decode-4"),
+];
 
 /// The processes re-keyed by [`greycard_core::decode::SONY_DECODE`],
 /// as [`PROCESS_BY_DNG_DECODE`] by the DNG decode's.
